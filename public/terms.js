@@ -266,7 +266,7 @@ ${r.wagerWeeks.map(([a, b], i) => `  * Week ${i + 1}: from 12:00 AM on ${long(a)
 - If this page and the dates shown on the Wager page ever differ, this page wins.
 
 # Disputes
-- [dispute] Any Participant may dispute a Workout, a set of heart rates or a decision by raising it with the Organizer, in the Group Chat or privately. A dispute must say which Workout or matter it is about and what is wrong with it. "This feels off" is a feeling.
+- [dispute] Any Participant may dispute a Workout, a set of heart rates or a decision by raising it with the Organizer, in the Group Chat or privately. A dispute must say which Workout or matter it is about and what is wrong with it. "This feels off" is a feeling. A reaction in the feed, including the cap, is not a dispute and has no effect on Points.
 - A dispute must be raised before the deadline in {{disputedeadline}}. After that, results stand, except where cheating under {{cheating}} is discovered later.
 - The Participant whose Workout is disputed has 48 hours from being asked to provide evidence. The Organizer may allow more time for a good reason.
 - [noevidence] If a Manual Entry is disputed and no reasonable evidence is provided in time, it will be Voided. This is not a finding of dishonesty.
@@ -302,9 +302,9 @@ ${r.wagerWeeks.map(([a, b], i) => `  * Week ${i + 1}: from 12:00 AM on ${long(a)
 - Participants may not probe, overload, scrape or attack the Site, or try to open anyone else's private page.
 
 # Privacy
-- The Site stores each Participant's name, maximum and resting heart rate, acceptance of these Terms, and, for each Workout, its type, title, time, length and the number of seconds spent at each heart rate. It also stores wagers, any profile photo and goal, any screenshots attached, and a short log of recent RunGap uploads for fixing problems.
+- The Site stores each Participant's name, maximum and resting heart rate, acceptance of these Terms, and, for each Workout, its type, title, time, length and the number of seconds spent at each heart rate. It also stores wagers, reactions to Workouts and who left them, any profile photo and goal, any screenshots attached, and a short log of recent RunGap uploads for fixing problems.
 - The Site does not store location, routes or a minute-by-minute heart rate trace. Files sent by RunGap or uploaded may contain a route. The Site ignores it and does not keep the file.
-- Every Participant can see everyone's names, profile photos, goals, zone cutoffs, Workouts and their times, and attached screenshots, including test Workouts. People who have not joined cannot. Participants should crop screenshots accordingly.
+- Every Participant can see everyone's names, profile photos, goals, zone cutoffs, Workouts and their times, reactions and who left them, and attached screenshots, including test Workouts. People who have not joined cannot. Participants should crop screenshots accordingly.
 - The Organizer can also see maximum and resting heart rates, Workout titles and each Participant's personal link, which is kept so it can be sent again if lost, and can download all Workouts as a backup.
 - Participants should not share others' information from the Site outside the group without asking.
 - A screenshot pasted into an AI app is handled under that app's own terms. Nobody is required to use one.
