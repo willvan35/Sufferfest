@@ -82,6 +82,10 @@ npm run dev
 npm test
 ```
 
+## Home screen icon
+
+People can add the site to their phone’s home screen. `public/manifest.webmanifest` has its name and icons, and iPhones use `public/apple-touch-icon.png`. To change the logo, replace those four PNGs at the same sizes. Phones may keep the old one until the site is removed and added again.
+
 ## Known gaps
 
 - Pool swims recorded with a Garmin chest strap keep heart rate in a part of the file that isn't read. Add those manually.
