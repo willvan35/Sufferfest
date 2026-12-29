@@ -105,7 +105,9 @@ const logSync = (env, player, ok, note) =>
       (SELECT rowid FROM sync_log WHERE player_id=?1 ORDER BY at DESC, rowid DESC LIMIT 5)`).bind(player.id),
   ]);
 
-const publicRules = () => ({ ...RULES, today: today(), kinds: KINDS });
+// What people can tap under a workout in the feed. Only for fun: none of them flags or changes anything.
+const REACTIONS = { fire: ["🔥", "Fire"], skull: ["💀", "Dead"], cap: ["🧢", "Cap, I don’t believe you"] };
+const publicRules = () => ({ ...RULES, today: today(), kinds: KINDS, reactions: REACTIONS });
 const inMonth = (w) => w.local_date >= RULES.start && w.local_date <= RULES.end;
 
 /** What anyone can see about a workout. Everything needed to settle an argument. */
@@ -264,9 +266,28 @@ function changesFrom(read, entry, flat) {
 const feedItems = (rows, me) => [...Map.groupBy(rows, (w) => w.player_id).values()]
   .flatMap((list) => {
     const s = scorePlayer(list[0], list), d = describe(s.thresholds);
-    return s.workouts.filter((w) => !w.duplicate).map((w) => ({ name: w.name, photo: w.photo, mine: w.player_id === me || undefined, ...d(w) }));
+    return s.workouts.filter((w) => !w.duplicate).map((w) => ({ owner: w.player_id, name: w.name, photo: w.photo, mine: w.player_id === me || undefined, ...d(w) }));
   })
   .sort((a, b) => b.start - a.start);
+
+/** Adds reactions to feed items, as {fire: {mine, names}}. names leaves out whoever is asking. */
+async function withReactions(env, items, me) {
+  if (!items.length) return items;
+  const dates = items.map((w) => w.date).sort();
+  const { results } = await env.DB.prepare(
+    `SELECT r.owner_id, r.ext_id, r.kind, r.player_id, p.name FROM workouts w
+     JOIN reactions r ON r.owner_id = w.player_id AND r.ext_id = w.ext_id JOIN players p ON p.id = r.player_id
+     WHERE w.local_date BETWEEN ? AND ? ORDER BY r.at, r.player_id`).bind(dates[0], dates.at(-1)).all();
+  const by = Map.groupBy(results, (r) => `${r.owner_id}|${r.ext_id}`);
+  for (const w of items) {
+    w.reactions = {};
+    for (const r of by.get(`${w.owner}|${w.id}`) ?? []) {
+      const one = (w.reactions[r.kind] ??= { mine: false, names: [] });
+      if (r.player_id === me) one.mine = true; else one.names.push(r.name);
+    }
+  }
+  return items;
+}
 
 const routes = {
   "GET /api/board": async (req, env) => {
@@ -285,29 +306,32 @@ const routes = {
   // Everyone's workouts, a few active days at a time. ?before=2027-01-10 gets the days earlier than that.
   // ?mine=1 leaves only the workouts of whoever is asking.
   // ?pre=1 gets the newest test workouts from before the contest instead.
+  // names is everyone who has joined, so the page can shorten names without mixing two people up.
   "GET /api/feed": async (req, env, url) => {
     const me = (await requireMember(req, env))?.id ?? null, only = url.searchParams.has("mine") ? me : null;
     if (url.searchParams.has("pre")) {
       const { results } = await env.DB.prepare(
         `SELECT w.*, w.kind AS device_kind, p.name, p.hr_max, p.hr_rest, f.photo_id AS photo FROM workouts w JOIN players p ON p.id = w.player_id LEFT JOIN profiles f ON f.player_id = p.id
          WHERE w.local_date < ?1 AND (?2 IS NULL OR w.player_id = ?2) ORDER BY w.start_ts DESC LIMIT ${PRE_LIMIT + 1}`).bind(RULES.start, only).all();
-      return json({ workouts: feedItems(results.slice(0, PRE_LIMIT), me), more: results.length > PRE_LIMIT });
+      return json({ me, workouts: await withReactions(env, feedItems(results.slice(0, PRE_LIMIT), me), me), more: results.length > PRE_LIMIT });
     }
+    const names = (await env.DB.prepare("SELECT name FROM players ORDER BY id").all()).results.map((p) => p.name);
     const asked = url.searchParams.get("before");
     const before = /^\d{4}-\d\d-\d\d$/.test(asked || "") ? asked : "9999-12-31";
     const { results: days } = await env.DB.prepare(
       `SELECT DISTINCT local_date AS d FROM workouts WHERE local_date BETWEEN ?1 AND ?2 AND local_date < ?3 AND (?4 IS NULL OR player_id = ?4)
        ORDER BY d DESC LIMIT ${FEED_DAYS + 1}`).bind(RULES.start, RULES.end, before, only).all();
     const shown = days.slice(0, FEED_DAYS).map((r) => r.d);
-    if (!shown.length) return json({ rules: publicRules(), days: [], more: false });
+    if (!shown.length) return json({ rules: publicRules(), me, names, days: [], more: false });
     const { results } = await env.DB.prepare(
       `SELECT w.*, w.kind AS device_kind, p.name, p.hr_max, p.hr_rest, f.photo_id AS photo FROM workouts w JOIN players p ON p.id = w.player_id LEFT JOIN profiles f ON f.player_id = p.id
        WHERE w.local_date BETWEEN date(?1, '-1 day') AND date(?2, '+1 day') AND w.local_date BETWEEN ?3 AND ?4
          AND (?5 IS NULL OR w.player_id = ?5)`)
       .bind(shown.at(-1), shown[0], RULES.start, RULES.end, only).all(); // a day either side, to catch copies that straddle midnight
-    const by = Map.groupBy(feedItems(results, me), (w) => w.date);
+    const items = feedItems(results, me).filter((w) => shown.includes(w.date));
+    const by = Map.groupBy(await withReactions(env, items, me), (w) => w.date);
     return json({
-      rules: publicRules(),
+      rules: publicRules(), me, names,
       days: shown.filter((d) => by.has(d)).map((d) => ({ date: d, workouts: by.get(d) })),
       next: shown.at(-1), more: days.length > FEED_DAYS,
     });
@@ -431,6 +455,18 @@ const routes = {
     return json({ ok: true });
   },
 
+  // Tap a reaction on or off. Still open after entries close, so people can react to the last day.
+  "POST /api/react": async (req, env) => {
+    const me = await requirePlayer(req, env), { owner, id, kind, on } = await readJson(req);
+    if (!Object.hasOwn(REACTIONS, kind)) throw new Problem(400, "Pick a reaction.");
+    const key = [Number(owner) || 0, String(id), me.id, kind];
+    await (on
+      ? env.DB.prepare(`INSERT OR IGNORE INTO reactions (owner_id, ext_id, player_id, kind, at)
+          SELECT player_id, ext_id, ?3, ?4, ?5 FROM workouts WHERE player_id=?1 AND ext_id=?2`).bind(...key, now())
+      : env.DB.prepare("DELETE FROM reactions WHERE owner_id=? AND ext_id=? AND player_id=? AND kind=?").bind(...key)).run();
+    return json({ ok: true });
+  },
+
   "POST /api/manual": saveManual,
 
   "POST /api/manual/delete": async (req, env) => {
@@ -439,6 +475,7 @@ const routes = {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM proofs WHERE id = (SELECT proof_id FROM workouts WHERE player_id=? AND ext_id=? AND voided IS NULL)").bind(player.id, id),
       env.DB.prepare("DELETE FROM workouts WHERE player_id=? AND ext_id=? AND source='manual' AND voided IS NULL").bind(player.id, id),
+      env.DB.prepare("DELETE FROM reactions WHERE owner_id=?1 AND ext_id=?2 AND NOT EXISTS (SELECT 1 FROM workouts WHERE player_id=?1 AND ext_id=?2)").bind(player.id, id),
       touch(env, player.id),
     ]);
     return json({ ok: true });
@@ -618,7 +655,7 @@ const routes = {
     }
     if (b.action === "remove") {
       await env.DB.batch(["workouts", "proofs", "sync_log", "sync_detail", "scores", "acceptances", "watches", "wager_bans", "links", "profiles"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE player_id=?`).bind(id))
-        .concat(env.DB.prepare("DELETE FROM bets WHERE ?1 IN (from_id, to_id, pick_id, rival_id, third_id)").bind(id), env.DB.prepare("DELETE FROM players WHERE id=?").bind(id)));
+        .concat(env.DB.prepare("DELETE FROM reactions WHERE ?1 IN (owner_id, player_id)").bind(id), env.DB.prepare("DELETE FROM bets WHERE ?1 IN (from_id, to_id, pick_id, rival_id, third_id)").bind(id), env.DB.prepare("DELETE FROM players WHERE id=?").bind(id)));
       return json({ ok: true });
     }
     throw new Problem(400, "Unknown action.");

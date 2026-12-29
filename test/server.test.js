@@ -463,3 +463,50 @@ test("the feed can show only your own workouts, and marks which ones are yours",
   assert.ok(flat(await call("/api/feed")).every((w) => !w.mine)); // the organizer key belongs to nobody
   Date.now = was;
 });
+test("reactions: on, off, who left them, and gone with the workout or the player", async () => {
+  const was = Date.now; Date.now = () => Date.parse("2027-01-20T20:00:00Z");
+  const join = async (name) => (await call("/api/join", { body: { code: "code", name, hr_max: 190, hr_rest: 50, accept: "1.0", watch: "apple" } })).token;
+  const wes = await join("Wes"), xia = await join("Xia");
+  const add = async (date) => (await call("/api/manual", { token: wes, body: { kind: "run", date, start: "07:00", minutes: 30, z2: 0, z3: 30, start_ts: at(date + "T07:00:00-08:00") } })).id;
+  const id = await add("2027-01-19"), early = await add("2026-12-28");
+  const find = async (token, which = id) => {
+    const r = await call(which === early ? "/api/feed?pre=1" : "/api/feed", { token });
+    return (r.days ? r.days.flatMap((d) => d.workouts) : r.workouts).find((w) => w.id === which);
+  };
+  const owner = (await find(xia)).owner, count = () => env.DB.raw.prepare("SELECT COUNT(*) AS n FROM reactions").get().n;
+  const react = async (token, kind, on = true, which = id, whose = owner) => (await call("/api/react", { token, body: { owner: whose, id: which, kind, on } })).status;
+  assert.deepEqual((await find(xia)).reactions, {});
+  assert.deepEqual((await call("/api/feed", { token: xia })).names.slice(-2), ["Wes", "Xia"]);
+  assert.equal(await react(xia, "fire"), 200);
+  assert.equal(await react(xia, "fire"), 200); // twice is still one
+  assert.equal(await react(wes, "fire"), 200);
+  assert.equal(await react(xia, "cap"), 200);
+  assert.deepEqual((await find(xia)).reactions, { fire: { mine: true, names: ["Wes"] }, cap: { mine: true, names: [] } });
+  assert.deepEqual((await find("admin")).reactions.fire, { mine: false, names: ["Wes", "Xia"] });
+  assert.equal((await find(xia)).points, 60); // a cap is only a joke
+  assert.equal(await react(xia, "cap", false), 200);
+  assert.deepEqual(Object.keys((await find(xia)).reactions), ["fire"]);
+  assert.equal(await react(xia, "skull", true, early), 200);
+  assert.equal((await find(xia, early)).reactions.skull.mine, true);
+
+  for (const kind of ["nope", "toString", undefined]) assert.equal(await react(xia, kind), 400);
+  assert.equal(await react("admin", "fire"), 401); // the organizer isn't a player, and sees no buttons
+  assert.equal(await react("nope", "fire"), 401);
+  const n = count();
+  await react(xia, "fire", true, "no-such-workout");
+  assert.equal(count(), n);
+  Date.now = () => Date.parse("2027-02-01T12:00:00Z");
+  assert.equal(await react(xia, "skull"), 200); // entries have closed, reactions haven't
+  Date.now = () => Date.parse("2027-01-20T20:00:00Z");
+
+  // Nobody else can clear them by asking to remove a workout that isn't theirs
+  await call("/api/manual/delete", { token: xia, body: { id } });
+  assert.equal(count(), n + 1);
+  await call("/api/manual/delete", { token: wes, body: { id: early } });
+  assert.equal(count(), n);
+  await call("/api/admin", { token: "admin", body: { action: "remove", id: (await call("/api/feed", { token: xia })).me } });
+  assert.deepEqual((await find(wes)).reactions, { fire: { mine: true, names: [] } });
+  await call("/api/admin", { token: "admin", body: { action: "remove", id: owner } });
+  assert.equal(count(), 0);
+  Date.now = was;
+});

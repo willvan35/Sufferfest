@@ -12,6 +12,12 @@ export function el(tag, props = {}, ...kids) {
 }
 export const fmt = (n) => Number(n).toLocaleString("en-US");
 export const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
+/** "Sam", or "Sam O." when someone else in everyone is also a Sam, or the full name when that isn't enough either. */
+export function shortName(name, everyone) {
+  const words = name.trim().split(/\s+/), first = words[0], initial = (n) => { const w = n.trim().split(/\s+/); return w.length > 1 ? `${w[0]} ${[...w.at(-1)][0]}.` : w[0]; };
+  const alone = (f) => everyone.filter((n) => f(n).toLowerCase() === f(name).toLowerCase()).length < 2;
+  return alone((n) => n.trim().split(/\s+/)[0]) ? first : alone(initial) ? initial(name) : name;
+}
 const utc = (d) => new Date(d + "T12:00:00Z");
 export const niceDate = (d, o = { weekday: "short", month: "short", day: "numeric" }) =>
   utc(d).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
@@ -137,7 +143,7 @@ function math(w, r) {
 const expanded = new Set(); // so a refresh doesn't close what someone is reading
 
 /** One workout, the same way everywhere. Tap it for the math and where it came from. */
-export function workoutItem(w, r, { who, extra, test } = {}) {
+export function workoutItem(w, r, { who, extra, test, below } = {}) {
   const flags = [
     w.voided && `Voided: ${w.voided}`,
     w.duplicate && "Duplicate",
@@ -157,7 +163,7 @@ export function workoutItem(w, r, { who, extra, test } = {}) {
           w.manual && (w.proof ? proofButton(w.proof) : "No screenshot"),
           w.typeWas && `. Changed from ${w.typeWas}`),
         extra && el("div", { class: "quiet" }, extra))),
-    flags.length > 0 && el("p", { class: "quiet flag" }, flags.join(". ")));
+    flags.length > 0 && el("p", { class: "quiet flag" }, flags.join(". ")), below);
 }
 
 /** A dot on the Wager tab when a challenge needs an answer, since nothing else would tell them. */

@@ -68,6 +68,11 @@ const TABLES = [
   `CREATE TABLE IF NOT EXISTS links (player_id INTEGER PRIMARY KEY, token TEXT NOT NULL)`,
   // What people add on their Profile page. photo_id changes with each new photo, so browsers can keep the old one forever.
   `CREATE TABLE IF NOT EXISTS profiles (player_id INTEGER PRIMARY KEY, goal TEXT, photo_id TEXT, photo BLOB)`,
+  // One of each kind per person per workout. owner_id and ext_id are the workout, player_id is who reacted.
+  `CREATE TABLE IF NOT EXISTS reactions (
+    owner_id INTEGER NOT NULL, ext_id TEXT NOT NULL, player_id INTEGER NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL,
+    PRIMARY KEY (owner_id, ext_id, player_id, kind)
+  )`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
 ];
 
