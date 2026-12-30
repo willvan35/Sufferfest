@@ -186,7 +186,7 @@ export function workoutItem(w, r, { who, extra, test, reacts } = {}) {
     el("details", { open: expanded.has(key), ontoggle: (e) => (e.target.open ? expanded.add(key) : expanded.delete(key)) },
       el("summary", { class: who ? "pic" : null }, who && avatar(w),
         el("span", {}, who ? [el("strong", {}, who), " ", el("span", { class: "did" }, w.type)] : el("strong", {}, w.type), w.manual && el("span", { class: "tag" }, "Manual")),
-        el("span", { class: "num" }, plural(w.points, "point")),
+        el("span", { class: w.docked && !w.voided && !w.duplicate ? "num bad" : "num" }, plural(w.points, "point")),
         el("span", { class: "quiet" }, `${who && !test ? "" : niceDate(w.date) + " at "}${clock(w.start)}, ${plural(w.minutes, "minute")}`), reacts?.tally),
       el("div", { class: "why" }, math(w, r),
         el("p", { class: "quiet" },

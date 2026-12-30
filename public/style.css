@@ -165,7 +165,7 @@ summary::-webkit-details-marker { display: none; }
 .why { margin: .8rem 0 .2rem; padding: .85rem 1rem; background: var(--raise); border-radius: var(--r); font-size: .92rem; }
 .why p { margin: .55rem 0 0; } .flag { margin: .25rem 0 0; }
 .math td { padding: .25rem 0 .25rem .6rem; border-top: 0; } .math td:first-child { padding-left: 0; } .math td:nth-child(2) { white-space: nowrap; color: var(--dim); }
-.math .bad td, .math .bad td:nth-child(2) { color: var(--bad); } .why .caps:empty { display: none; }
+.log summary .num.bad, .math .bad td, .math .bad td:nth-child(2) { color: var(--bad); } .why .caps:empty { display: none; }
 .math tfoot tr:first-child td, .math tfoot td { border-top: 1px solid #3a4454 !important; font-weight: 650; padding-top: .45rem; } .math tfoot td:nth-child(2) { color: var(--text); }
 .tally { grid-column: 1 / -1; display: flex; gap: .8rem; margin-top: .3rem; font-size: .85rem; font-weight: 550; color: var(--dim); } .tally[hidden] { display: none; } .tally > span { display: inline-flex; align-items: center; gap: .3rem; } .log summary.pic .tally { grid-column: 2 / -1; }
 .reacts { margin-top: .8rem; } .reacts div { display: flex; gap: .4rem; margin-left: -.35rem; } .reacts p > span { display: block; overflow-wrap: anywhere; } .reacts p { margin-top: .4rem; } .reacts p[hidden] { display: none; }
