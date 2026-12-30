@@ -124,7 +124,7 @@ function points(r) {
     table(["Players", "Caps needed"], [5, 7, 10, 13].map((n) => [String(n), String(capsNeeded(n, r))])),
     p(`It always takes at least ${r.penalty.minimum}, and your own cap doesn’t count. If people take their caps back, the points return. Fires and caps lock when the contest closes.`),
     el("h3", {}, "It all adds up"),
-    p("Workouts add up to the day’s tile on the leaderboard, and the tiles add up to the total. Tap any workout in the feed to see its math. On the leaderboard, a brighter tile means more points, a clipped corner means the day includes a manual workout, and gaps separate the weeks."),
+    p("Workouts add up to the day’s tile on the leaderboard, and the tiles add up to the total. Tap any workout in the feed to see its math. On the leaderboard, a brighter tile means more points, and gaps separate the weeks."),
     el("h3", {}, "Common questions"),
     ask("Does rest between sets count?", p("Yes, in Strength & Control, for normal rests. Leave the recording running between sets, and stop it when you’re done. Paused time doesn’t count.")),
     ask("I did Pilates and my heart rate got high", p(`Then you earn more. Hard minutes are worth ${z.zone3} in Pilates, the same as in a run, and they don’t use up the ${lim}.`)),

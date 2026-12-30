@@ -83,7 +83,6 @@ footer { margin-top: 2.5rem; padding-bottom: 1.5rem; }
 .strip i.mon { margin-left: 5px; }
 .strip i.future { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .strip i.l1 { background: var(--e1); } .strip i.l2 { background: var(--e2); } .strip i.l3 { background: var(--e3); } .strip i.l4 { background: var(--e4); }
-.hand { clip-path: polygon(0 0, calc(100% - .4rem) 0, 100% .4rem, 100% 100%, 0 100%); }
 .detail { padding: 0 0 1.25rem; font-size: .93rem; } .detail p { margin: .1rem 0 .5rem; }
 
 /* Race chart */
@@ -270,7 +269,7 @@ dialog { color: var(--text); background: var(--raise); border: 0; border-radius:
 .badges { display: flex; flex-wrap: wrap; gap: .1rem .55rem; } .badge { display: inline-flex; align-items: center; gap: .15rem; color: #8fc4ff; } .badge svg { width: 1.05rem; height: 1.05rem; fill: currentColor; flex: none; }
 .badges .badge { font-size: .85rem; line-height: 1; } .badge b { font-weight: 700; font-variant-numeric: tabular-nums; padding-right: .1rem; }
 .earned { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: 0 0 .7rem; } .earned .badge { gap: .4rem; }
-.badge.b-streak b { font: 400 1.3rem/1.05rem "Racing Sans One", "Host Grotesk", sans-serif; color: #8fc4ff; }
+.badge.b-streak b { font: 400 1.12rem/1.05rem "Racing Sans One", "Host Grotesk", sans-serif; color: #8fc4ff; }
 .earned .badge { color: var(--text); } .earned .badge svg { color: #8fc4ff; }
 
 /* The Log and Profile pages: matching tiles that open */
