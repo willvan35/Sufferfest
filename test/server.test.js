@@ -527,7 +527,7 @@ test("reactions: on, off, who left them, and gone with the workout or the player
   assert.equal(await react(xia, "cap"), 200);
   assert.deepEqual((await find(xia)).reactions, { fire: { mine: true, names: ["Wes"] }, cap: { mine: true, names: [] } });
   assert.deepEqual((await find("admin")).reactions.fire, { mine: false, names: ["Wes", "Xia"] });
-  assert.equal((await find(xia)).points, 60); // one cap is only a joke
+  assert.equal((await find(xia)).points, 61); // one cap is only a joke, and Wes's own fire doesn't count
   assert.equal(await react(xia, "cap", false), 200);
   assert.deepEqual(Object.keys((await find(xia)).reactions), ["fire"]);
   assert.equal(await react(xia, "skull", true, early), 200);
@@ -540,7 +540,8 @@ test("reactions: on, off, who left them, and gone with the workout or the player
   await react(xia, "fire", true, "no-such-workout");
   assert.equal(count(), n);
   Date.now = () => Date.parse("2027-02-01T12:00:00Z");
-  assert.equal(await react(xia, "skull"), 200); // entries have closed, reactions haven't
+  assert.equal(await react(xia, "skull"), 200); // entries have closed, but a skull changes nothing
+  assert.equal(await react(xia, "fire", false), 403);
   Date.now = () => Date.parse("2027-01-20T20:00:00Z");
 
   // Nobody else can clear them by asking to remove a workout that isn't theirs
@@ -607,5 +608,30 @@ test("enough caps dock a workout by half, and taking one back returns the points
   assert.equal((await cap(rest[2], false)).status, 403);
   assert.equal((await cap(rest[3])).status, 403);
   assert.equal(await score(), 31);
+  Date.now = was;
+});
+
+test("each fire from someone else adds a point, on top of the daily cap", async () => {
+  const was = Date.now; Date.now = () => Date.parse("2027-01-20T20:00:00Z");
+  env.DB = d1(); const mod = await import("../src/schema.js"); await env.DB.batch(mod.TABLES.map((t) => env.DB.prepare(t)));
+  const join = async (name) => (await call("/api/join", { body: { code: "code", name, hr_max: 190, hr_rest: 50, accept: "1.3", watch: "apple" } })).token;
+  const [amy, ...rest] = [await join("Amy"), await join("Bo"), await join("Cy"), await join("Di"), await join("Ed")];
+  const log = async (start, minutes, z3) => (await call("/api/manual", { token: amy, body: { kind: "run", date: "2027-01-19", start, start_ts: at(`2027-01-19T${start}:00-08:00`), minutes, z2: 0, z3 } })).id;
+  const id = await log("07:00", 150, 150), owner = (await call("/api/board", { token: amy })).me;
+  const react = (token, kind, on = true) => call("/api/react", { token, body: { owner, id, kind, on } });
+  assert.equal(await total("Amy"), 240);
+  await react(amy, "fire"); assert.equal(await total("Amy"), 240);
+  for (const t of rest.slice(0, 3)) await react(t, "fire");
+  assert.equal(await total("Amy"), 243);
+  const amyRow = (await call("/api/board")).players[0];
+  assert.deepEqual([amyRow.bonus, amyRow.z3], [3, 120]);
+  await react(rest[0], "fire", false); assert.equal(await total("Amy"), 242);
+  for (const t of rest.slice(0, 3)) await react(t, "cap"); // half of everything, fires included
+  assert.equal(await total("Amy"), 121);
+  for (const t of rest.slice(0, 3)) await react(t, "cap", false);
+  await call("/api/admin", { token: "admin", body: { action: "remove", id: (await call("/api/board", { token: rest[1] })).me } });
+  assert.equal(await total("Amy"), 241); // their fire went with them
+  await call("/api/react", { token: rest[0], body: { owner: 999, id: "x", kind: "fire", on: true } });
+  assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM scores WHERE player_id = 999").get().n, 0);
   Date.now = was;
 });

@@ -50,6 +50,7 @@ export function termsText(r) {
 - At most ${wd / 60} hours a day count on Weekdays, and ${we / 60} hours on Saturdays and Sundays. If you go over, your best minutes are the ones that count.
 - The zones are your own. They come from your resting and maximum heart rate, not from your watch's settings.
 - A workout you log yourself needs a screenshot of its heart rate chart. Everyone can see it.
+- Every fire 🔥 someone else puts on a workout adds ${pts(r.firePoints)} to it.
 - If ${share} of everyone else puts a cap 🧢 on a workout, it loses ${dock} of its Points.
 - Everything must be finished and on the Site before ${close}.
 - Most Points wins.
@@ -180,7 +181,7 @@ export function termsText(r) {
 - An Easy Minute that earns nothing uses up none of the Daily Cap.
 - [examples] Examples, each as the only Workout that day:
 ${EXAMPLES.map((x, i) => { const w = workOut(x, r); return `  * ${x.what}: ${w.sum} = ${w.points === 1 ? "1 Point" : w.points + " Points"}${i === EXAMPLES.length - 1 ? "." : ";"}`; }).join("\n")}
-- There is no bonus for distance, elevation, speed, streaks, weather, early mornings, personal records, races or suffering. The name of the Challenge does not create an entitlement.
+- The only bonus is for fires, under {{fire}}. There is no bonus for distance, elevation, speed, streaks, weather, early mornings, personal records, races or suffering. The name of the Challenge does not create an entitlement.
 - Because each minute is scored on its average, very short efforts may average into a lower zone. This affects everyone equally.
 
 # Strength & Control
@@ -213,7 +214,7 @@ ${others.map(([g, list], i) => `  * ${g}: ${and(list.map(name))}${i === others.l
 # The Daily Cap
 > ${wd / 60} hours on weekdays, ${we / 60} on weekends. Go over, and your best minutes are kept.
 - [cap] No more than ${hrs(wd)} (${wd} minutes) can count on a Weekday, and no more than ${hrs(we)} (${we} minutes) on a Weekend Day. The cap limits minutes, not Points.
-- It follows that the most anyone can score is ${(wd * z3).toLocaleString("en-US")} Points on a Weekday, ${(we * z3).toLocaleString("en-US")} on a Weekend Day, and ${best.toLocaleString("en-US")} over the Contest Period's ${week} Weekdays and ${ends} Weekend Days. Please do not try.
+- It follows that, before any fires, the most anyone can score is ${(wd * z3).toLocaleString("en-US")} Points on a Weekday, ${(we * z3).toLocaleString("en-US")} on a Weekend Day, and ${best.toLocaleString("en-US")} over the Contest Period's ${week} Weekdays and ${ends} Weekend Days. Please do not try.
 - [holidays] ${extra}
 - The Daily Cap applies to the whole day, with every Workout pooled together. Splitting a session up, or joining sessions together, makes no difference to the cap.
 - [order] If a day's minutes exceed the Daily Cap, they count in this order until it is full:
@@ -248,9 +249,16 @@ ${others.map(([g, list], i) => `  * ${g}: ${and(list.map(name))}${i === others.l
 - [tolerance] Reading a chart is imprecise. A Manual Entry stands if its Zone 2 and Zone 3+ minutes are each within 5 minutes or 10% of what the evidence shows, whichever is more. Consistently landing at the generous end of that range is not imprecision.
 - If a Workout first added manually later syncs, the Synced Workout takes over under {{dupes}}, even if it scores less, as long as it scores Points.
 
-# Caps and penalties
-> If ${share} of the group doesn't believe a workout, it loses ${dock} of its Points. Win them over and you get the Points back.
-- [penalty] The cap 🧢 in the Feed means "I don't believe this". When enough other Participants have capped a Workout, it is docked ${dock} of the Points it would have earned (a "Cap Penalty"). It happens automatically and the Workout is marked for everyone to see.
+# Fires, caps and penalties
+> Each fire from someone else adds ${pts(r.firePoints)}. If ${share} of the group caps a workout, it loses ${dock} of its Points until they are won over.
+- [fire] Each fire 🔥 that another Participant puts on a Workout in the Feed adds ${pts(r.firePoints)} to it. In detail:
+  * each person can give a Workout one fire, and can take it back, which takes the Point back too;
+  * a fire on your own Workout adds nothing;
+  * a Workout that was worth no Points of its own gets nothing from fires; and
+  * Points from fires are on top of the Daily Cap and do not use it up.
+- Fires belong to the copy of the Workout they were put on. If that copy is removed or replaced by another under {{dupes}}, its fires do not move over.
+- Splitting one session into several Workouts to collect more fires is not allowed. The Organizer may Void the extra ones. Agreeing to trade fires, whatever the Workout, is unsporting.
+- [penalty] The cap 🧢 in the Feed means "I don't believe this". When enough other Participants have capped a Workout, it is docked ${dock} of the Points it would have had, fires included (a "Cap Penalty"). It happens automatically and the Workout is marked for everyone to see.
 - [enough] "Enough" is ${share} of all the other Participants on the Site, rounded up, and never fewer than ${r.penalty.minimum}. In detail:
   * the person whose Workout it is does not count, and capping your own Workout does nothing;
   * everyone else who has joined counts, whether or not they are active; and
@@ -263,9 +271,9 @@ ${others.map(([g, list], i) => `  * ${g}: ${and(list.map(name))}${i === others.l
 - A Participant with a Cap Penalty should show the group their evidence. Anyone convinced by it should take their cap back.
 - A Manual Entry with a Cap Penalty cannot be removed, and entering the same session again does not get rid of the penalty. If the same session later syncs from a watch and scores Points, the Synced Workout takes over under {{dupes}}, without the penalty.
 - The Organizer cannot give, lift or change a Cap Penalty, but may still Void a Workout, which scores nothing.
-- Caps lock at the entry deadline in {{deadline}}. After that none can be added or taken back, and every Cap Penalty in place is final.
+- Fires and caps lock at the entry deadline in {{deadline}}. After that none can be added or taken back, and every Cap Penalty in place is final.
 - Cap a Workout only if you honestly doubt it. Capping to hurt a rival, or agreeing with others to do so, is cheating under {{cheating}}.
-- The fire and skull reactions are only for fun and change nothing.
+- The skull 💀 is only for fun and changes nothing.
 
 # Activity types
 > Pick what you actually did. It matters because Strength & Control scores easy minutes and nothing else does.

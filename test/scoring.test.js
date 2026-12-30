@@ -224,11 +224,11 @@ test("everything adds up, for 500 random months", () => {
     const list = Array.from({ length: 1 + rnd(12) }, () => {
       const mins = 1 + rnd(200), secs = mins * 60, a = rnd(secs), b = rnd(secs - a), day = 1 + rnd(4);
       const item = w(`2027-01-0${day}`, { 160: a, 140: b, 100: rnd(secs - a - b + 1) }, 1.8e9 + day * 86400 + rnd(80000), mins);
-      return { ...item, docked: rnd(4) ? 0 : 1, kind: rnd(3) ? "run" : rnd(2) ? "strength" : "pilates" };
+      return { ...item, docked: rnd(4) ? 0 : 1, fires: rnd(6), kind: rnd(3) ? "run" : rnd(2) ? "strength" : "pilates" };
     });
     const s = scorePlayer(me, list, rules);
     for (const x of s.workouts) {
-      assert.equal(x.points, x.count2 + 2 * x.count3 + x.countEasy - x.penalty);
+      assert.equal(x.points, x.count2 + 2 * x.count3 + x.countEasy + x.bonus - x.penalty);
       assert.ok(x.z2 >= 0 && x.easy >= 0 && x.silent >= 0 && x.easy + x.silent + x.z2 + x.z3 === x.minutes && x.count2 <= x.z2 && x.count3 <= x.z3 && x.countEasy <= x.easy);
       if (!rules.strengthControl.includes(x.kind)) assert.equal(x.countEasy, 0);
     }
@@ -239,7 +239,7 @@ test("everything adds up, for 500 random months", () => {
     }
     assert.equal(s.total, Object.values(s.days).reduce((n, d) => n + d.points, 0));
     for (const d of Object.values(s.days)) assert.equal(Object.values(d.by).reduce((n, v) => n + v, 0), d.points);
-    assert.equal(s.total, s.z2 + 2 * s.z3 + s.easy - s.penalty);
+    assert.equal(s.total, s.z2 + 2 * s.z3 + s.easy + s.bonus - s.penalty);
   }
 });
 test("over the cap, a later hard workout pushes out earlier easy minutes", () => {
@@ -274,4 +274,8 @@ test("caps needed: two-thirds of everyone else, at least 3, and the site's sum m
   const { capsNeeded: shown } = await import("../public/common.js");
   assert.deepEqual([2, 3, 4, 5, 6, 7, 10, 13, 16].map((n) => capsNeeded(n)), [3, 3, 3, 3, 4, 4, 6, 8, 10]);
   for (let n = 1; n < 60; n++) assert.equal(shown(n, RULES), capsNeeded(n));
+});
+test("fires add nothing to a workout that was worth nothing", () => {
+  assert.equal(scorePlayer(me, [{ ...w(MON, { [EASY]: 3600 }), fires: 5 }], rules).total, 0);
+  assert.equal(scorePlayer(me, [{ ...w(MON, { 140: 600 }), fires: 5 }], rules).total, 15);
 });

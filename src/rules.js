@@ -36,6 +36,9 @@ export const RULES = {
   strengthControl: ["strength", "pilates", "yoga", "barre"],
   easyMinutes: 45,
 
+  // What each fire someone else puts on a workout adds to it. On top of the daily cap.
+  firePoints: 1,
+
   // When this share of everyone else caps a workout in the feed, it loses this much of its points.
   // It never takes fewer than minimum caps, so two people can't dock a third.
   penalty: { share: 2 / 3, dock: 0.5, minimum: 3 },

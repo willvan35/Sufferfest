@@ -95,7 +95,7 @@ export function scorePlayer(player, workouts, rules = RULES) {
     // Rounded together with the zones again. silent is pauses and lost heart rate, which score nothing in any activity.
     const easy = Math.min(minutes, Math.round((z.easy + z.z2 + z.z3) / 60)) - z2 - z3, silent = minutes - easy - z2 - z3;
     const worth = z2 * p.zone2 + z3 * p.zone3 + (control ? Math.min(easy, rules.easyMinutes) * p.easy : 0);
-    return { ...w, kind, control, minutes, silent, easy, z2, z3, worth, duplicate: false, count2: 0, count3: 0, countEasy: 0, penalty: 0, points: 0 };
+    return { ...w, kind, control, minutes, silent, easy, z2, z3, worth, duplicate: false, count2: 0, count3: 0, countEasy: 0, fires: w.fires || 0, bonus: 0, penalty: 0, points: 0 };
   });
 
   // The same session from two places counts once. A device that scored beats a manual entry,
@@ -114,7 +114,7 @@ export function scorePlayer(player, workouts, rules = RULES) {
   }
 
   const days = {};
-  let total = 0, z2 = 0, z3 = 0, easy = 0, penalty = 0;
+  let total = 0, z2 = 0, z3 = 0, easy = 0, bonus = 0, penalty = 0;
   kept.sort((a, b) => a.start_ts - b.start_ts);
   for (const [date, list] of Map.groupBy(kept, (w) => w.local_date)) {
     let left = isWeekend(date, rules) ? rules.capMinutes.weekend : rules.capMinutes.weekday;
@@ -124,9 +124,11 @@ export function scorePlayer(player, workouts, rules = RULES) {
     for (const w of list) w.count2 = take(w.z2);
     for (const w of list) if (w.control) { w.countEasy = take(Math.min(w.easy, easyLeft)); easyLeft -= w.countEasy; }
 
-    const day = { points: 0, z2: 0, z3: 0, easy: 0, penalty: 0, workouts: 0, minutes: 0, longest: 0, lifting: 0, kinds: [], by: {}, manuals: 0, capped: false, manual: false };
+    const day = { points: 0, z2: 0, z3: 0, easy: 0, bonus: 0, penalty: 0, workouts: 0, minutes: 0, longest: 0, lifting: 0, kinds: [], by: {}, manuals: 0, capped: false, manual: false };
     for (const w of list) {
       w.points = w.count2 * p.zone2 + w.count3 * p.zone3 + w.countEasy * p.easy;
+      // Fires from other people, for any workout that was worth something
+      if (w.worth > 0) { w.bonus = w.fires * rules.firePoints; w.points += w.bonus; day.bonus += w.bonus; }
       // Capped by enough people. The minutes stay as they are; only the points are docked, half points in the player's favor.
       if (w.docked) { w.penalty = Math.floor(w.points * rules.penalty.dock); w.points -= w.penalty; day.penalty += w.penalty; }
       day.points += w.points; day.z2 += w.count2; day.z3 += w.count3; day.easy += w.countEasy;
@@ -144,7 +146,7 @@ export function scorePlayer(player, workouts, rules = RULES) {
     for (const w of list) { w.dayPoints = day.points; w.dayCapped = day.capped; }
     if (!inMonth(list[0])) continue; // practice workouts are scored for show, but never counted
     days[date] = day;
-    total += day.points; z2 += day.z2; z3 += day.z3; easy += day.easy; penalty += day.penalty;
+    total += day.points; z2 += day.z2; z3 += day.z3; easy += day.easy; bonus += day.bonus; penalty += day.penalty;
   }
-  return { thresholds: thr, total, z2, z3, easy, penalty, days, workouts: scored };
+  return { thresholds: thr, total, z2, z3, easy, bonus, penalty, days, workouts: scored };
 }
