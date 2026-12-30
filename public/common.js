@@ -149,52 +149,60 @@ export function say(node, text, bad = false) { node.textContent = text; node.cla
 export const clock = (ts) => new Date(ts * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 export const SOURCE = { rungap: "RunGap", garmin: "Garmin", file: "Uploaded file", apple: "Health Auto Export", shortcut: "Shortcut", manual: "Manual" };
 
-/** The sum behind a workout's points, in whole minutes, so every line can be checked by hand. */
+/** How hard it was, as a bar, then the sum behind the points in whole minutes, so every line can be checked by hand. */
 function math(w, r) {
   if (w.voided || w.duplicate) return null;
-  const p = r.pointsPerMinute, lines = [], why = [];
-  const line = (label, counted, had, rate) => lines.push(el("tr", {},
-    el("td", {}, label), el("td", {}, `${counted < had ? `${counted} of ${had}` : had} min × ${rate}`), el("td", {}, fmt(counted * rate))));
-  line(`${HARD}, ${w.zones.zone3}+ bpm`, w.count3, w.z3, p.zone3);
-  line(`${MODERATE}, ${w.zones.zone2} to ${w.zones.zone3 - 1} bpm`, w.count2, w.z2, p.zone2);
-  if (w.easy > 0) w.control ? line(EASY, w.countEasy, w.easy, p.easy) : line(EASY, w.easy, w.easy, 0);
-  if (w.silent > 0) line("Paused or no heart rate", w.silent, w.silent, 0);
-  if (w.bonus) lines.push(el("tr", {}, el("td", {}, "🔥 Fires"), el("td", {}, `${w.fires} × ${r.firePoints}`), el("td", {}, fmt(w.bonus))));
-  if (w.docked) lines.push(el("tr", { class: "bad" }, el("td", {}, "🧢 Cap penalty"), el("td", {}, `−${Math.round(r.penalty.dock * 100)}%`), el("td", {}, `−${fmt(w.penalty)}`)));
+  const p = r.pointsPerMinute, lines = [], why = [], bar = el("div", { class: "effort", "aria-hidden": "true" });
+  const line = (level, label, counted, had, rate) => {
+    if (!had) return;
+    const cut = el("i", { class: level }); cut.style.flexGrow = had; bar.append(cut);
+    lines.push(el("tr", { class: rate ? null : "nil" }, el("td", {}, el("i", { class: level }), label),
+      el("td", {}, `${counted < had ? `${counted} of ${had}` : had} min × ${rate}`), el("td", {}, fmt(counted * rate))));
+  };
+  const extra = (label, sum, points, bad) => lines.push(el("tr", { class: bad ? "bad" : null }, el("td", {}, label), el("td", {}, sum), el("td", {}, points)));
+  line("hard", HARD, w.count3, w.z3, p.zone3);
+  line("moderate", MODERATE, w.count2, w.z2, p.zone2);
+  line(w.control ? "easy" : "none", EASY, w.control ? w.countEasy : w.easy, w.easy, w.control ? p.easy : 0);
+  line("none", "No heart rate", w.silent, w.silent, 0);
+  if (w.bonus) extra("🔥 Fires", `${w.fires} × ${r.firePoints}`, fmt(w.bonus));
+  if (w.docked) extra("🧢 Cap penalty", `−${Math.round(r.penalty.dock * 100)}%`, `−${fmt(w.penalty)}`, true);
   const lost = w.z2 + w.z3 - w.count2 - w.count3, lostEasy = w.control ? w.easy - w.countEasy : 0;
-  const cap = `${capFor(w.date, r) / 60}-hour daily cap`, limit = `${r.easyMinutes}-minute daily limit for easy minutes`;
+  const cap = `${capFor(w.date, r) / 60}-hour daily cap`, limit = `${r.easyMinutes}-a-day limit`;
   if (lost) why.push(`${lost} min over the ${cap}.`);
   if (lostEasy) why.push(`${lostEasy} easy min over the ${limit}${w.dayCapped ? ` or the ${cap}` : ""}.`);
-  if (w.dayPoints !== w.points) why.push(`Day total: ${fmt(w.dayPoints)}.`);
-  return el("div", {},
-    el("table", { class: "math" }, el("tbody", {}, lines), el("tfoot", {}, el("tr", {}, el("td", { colspan: 2 }, "Points"), el("td", {}, fmt(w.points))))),
-    why.length > 0 && el("p", {}, why.join(" ")));
+  return el("div", {}, bar, el("table", { class: "math" }, el("tbody", {}, lines)), why.length > 0 && el("p", { class: "quiet" }, why.join(" ")));
+}
+
+/** The mark for a workout somebody logged themselves. */
+function pencil() {
+  const t = document.createElement("template");
+  t.innerHTML = '<svg class="hand" viewBox="0 0 24 24" role="img" aria-label="Manual"><title>Manual</title><path d="M4 20l1-4.5L15.8 4.7a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+  return t.content.firstChild;
 }
 
 const expanded = new Set(); // so a refresh doesn't close what someone is reading
 
-/** One workout, the same way everywhere. Tap it for the math and where it came from. */
+/** One workout, the same way everywhere: who, what and how many points. Tap it for everything else. */
 export function workoutItem(w, r, { who, extra, test, reacts } = {}) {
   const flags = [
     w.voided && `Voided: ${w.voided}`,
     w.duplicate && "Duplicate",
-    w.docked && !w.voided && !w.duplicate && `🧢 Penalty: capped by the group, −${plural(w.penalty, "point")}`,
     w.noHeartRate && "No heart rate",
     !w.counted && !test && (w.date < r.start ? "Pre-period" : "After the end"),
   ].filter(Boolean);
-  const key = `${who || ""}|${w.id}`;
+  const key = `${who || ""}|${w.id}`, docked = w.docked && !w.voided && !w.duplicate;
+  const facts = [who && w.type, (!who || test) && niceDate(w.date), `${fmt(w.minutes)} min`].filter(Boolean);
+  const added = w.manual && `Added ${new Date(w.entered * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
   return el("li", { class: w.voided || w.duplicate ? "off" : null },
     el("details", { open: expanded.has(key), ontoggle: (e) => (e.target.open ? expanded.add(key) : expanded.delete(key)) },
       el("summary", { class: who ? "pic" : null }, who && avatar(w),
-        el("span", {}, who ? [el("strong", {}, who), " ", el("span", { class: "did" }, w.type)] : el("strong", {}, w.type), w.manual && el("span", { class: "tag" }, "Manual")),
-        el("span", { class: w.docked && !w.voided && !w.duplicate ? "num bad" : "num" }, plural(w.points, "point")),
-        el("span", { class: "quiet" }, `${who && !test ? "" : niceDate(w.date) + " at "}${clock(w.start)}, ${plural(w.minutes, "minute")}`), reacts?.tally),
-      el("div", { class: "why" }, math(w, r),
-        el("p", { class: "quiet" },
-          w.manual ? `${w.note}. Added ${new Date(w.entered * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. ` : SOURCE[w.source],
-          w.manual && (w.proof ? proofButton(w.proof) : "No screenshot"),
-          w.typeWas && `. Changed from ${w.typeWas}`),
-        reacts?.picker, extra && el("div", { class: "quiet" }, extra))),
+        el("strong", {}, who || w.type, w.manual && pencil()),
+        el("span", { class: docked ? "num bad" : "num" }, docked && el("s", {}, el("span", { class: "sr" }, "Docked from "), fmt(w.points + w.penalty)), fmt(w.points), el("span", { class: "sr" }, w.points === 1 ? " point" : " points")),
+        el("span", { class: "facts" }, facts.join(" · ")), reacts?.tally),
+      el("div", { class: "why" }, math(w, r), reacts?.picker,
+        el("div", { class: "source" },
+          el("span", {}, [clock(w.start), w.manual ? `Manual, ${w.note[0].toLowerCase()}${w.note.slice(1)}` : SOURCE[w.source], added, w.typeWas && `Changed from ${w.typeWas}`].filter(Boolean).join(" · ")),
+          (w.manual || extra) && el("div", { class: "acts" }, w.manual && (w.proof ? proofButton(w.proof) : "No screenshot"), extra)))),
     flags.length > 0 && el("p", { class: "quiet flag" }, flags.join(". ")));
 }
 

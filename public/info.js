@@ -54,7 +54,7 @@ function posting(r) {
       "Copy the whole answer and paste it into the box on the Log page. The form fills itself in.",
       "Compare the numbers with your chart. AI misreads charts sometimes, and the numbers are yours once you add them.",
       "Attach the screenshot and add the workout."),
-    p("Manual workouts are marked for everyone to see. Every one needs a screenshot of the heart rate chart, even if you type the numbers in. If you were never in a zone, put 0."),
+    p("Manual workouts are marked with a pencil for everyone to see. Every one needs a screenshot of the heart rate chart, even if you type the numbers in. If you were never in a zone, put 0."),
     el("h3", {}, "Common questions"),
     ask("My workout hasn’t shown up", p("Open RunGap, since iPhones don’t always let apps run in the background. If it’s in RunGap but not here, share it to Webhook by hand. Your Log page says what went wrong with the last upload. If nothing works, add it manually. If it syncs later, only the synced copy counts.")),
     ask("It came through with no heart rate", p("Check that RunGap is allowed to read heart rate in the Health app’s settings, then share it again. If your watch has the chart, add the workout manually from a screenshot.")),
