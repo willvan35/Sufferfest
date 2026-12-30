@@ -1,3 +1,4 @@
+import { kindOr } from "./activity.js";
 import { MIN_WORKOUT_POINTS } from "./bets.js";
 import { RULES } from "./rules.js";
 
@@ -82,7 +83,7 @@ export function scorePlayer(player, workouts, rules = RULES) {
   const p = rules.pointsPerMinute;
   const inMonth = (w) => w.local_date >= rules.start && w.local_date <= rules.end;
   const scored = workouts.map((w) => {
-    const kind = w.kind_override || w.kind;
+    const kind = kindOr(w.kind_override || w.kind);
     const control = isStrengthControl(kind, rules);
     const z = zoneSeconds(w, thr);
     const minutes = Math.round((w.end_ts - w.start_ts) / 60);

@@ -100,13 +100,13 @@ test("activity types from every naming style", () => {
     ["HKWorkoutActivityTypeTraditionalStrengthTraining", "strength"], ["Weight Training", "strength"], ["weightlifting", "strength"], ["Outdoor Run", "run"], ["treadmill_running", "run"],
     ["Indoor Cycling", "ride"], ["Downhill Skiing", "ski"], ["Cross Country Skiing", "skitour"], ["High Intensity Interval Training", "hiit"],
     ["Pool Swim", "swim"], ["Rower", "row"], ["Pickleball", "pickleball"], ["Hiking", "hike"], ["Surfing", "surf"], ["Yoga", "yoga"], ["Pilates", "pilates"], ["HKWorkoutActivityTypePilates", "pilates"], ["Barre", "barre"], ["HKWorkoutActivityTypeBarre", "barre"],
-    ["Core Training", "strength"], ["core_training", "strength"], ["Flexibility", "mobility"], ["Cooldown", "mobility"], ["Tai Chi", "mobility"], ["Stair Stepper", "stairs"], ["Stairs", "stairs"],
-    ["Jump Rope", "jumprope"], ["Cardio Dance", "dance"], ["Kickboxing", "boxing"], ["Martial Arts", "boxing"], ["Table Tennis", "tennis"], ["Paddle Sports", "surf"], ["Basketball", "basketball"],
-    ["American Football", "sport"], ["Soccer", "soccer"], ["Golf", "golf"], ["Skating", "skate"], ["Rock Climbing", "climb"], ["Crossfit", "hiit"], ["", null], ["Other", null]])
+    ["Core Training", "strength"], ["core_training", "strength"], ["Flexibility", "sport"], ["Cooldown", "sport"], ["Tai Chi", "sport"], ["Volleyball", "sport"], ["Stair Stepper", "stairs"], ["Stairs", "stairs"],
+    ["Jump Rope", "hiit"], ["Cardio Dance", "dance"], ["Kickboxing", "boxing"], ["Martial Arts", "boxing"], ["Table Tennis", "tennis"], ["Paddle Sports", "surf"], ["Basketball", "basketball"],
+    ["American Football", "sport"], ["Soccer", "soccer"], ["Golf", "golf"], ["Skating", "sport"], ["Rock Climbing", "climb"], ["Crossfit", "hiit"], ["", null], ["Other", null]])
     assert.equal(kindFromText(t), k, t);
   assert.equal(pickKind({ appType: "Other", fitKind: "strength" }), "strength");
   assert.equal(pickKind({ appType: "", fitKind: "run", title: "Run after weights" }), "run");
-  assert.equal(pickKind({ appType: "", fitKind: null, title: "" }), "other");
+  assert.equal(pickKind({ appType: "", fitKind: null, title: "" }), "sport");
 });
 test("per-second and per-minute samples score the same", () => {
   const start = 1800000000 - (1800000000 % 60) + 20, end = start + 1800;
@@ -262,6 +262,11 @@ test("the menu lists every activity once, with strength & control first", () => 
   assert.deepEqual(kindGroups({ strengthControl: ["climb"] }).flatMap(([, list]) => list).sort(), Object.keys(KINDS).sort());
 });
 test("Garmin's numbers for the newer activities", () => {
-  for (const [sport, sub, kind] of [[10, 43, "yoga"], [10, 44, "pilates"], [10, 19, "mobility"], [64, 84, "pickleball"], [84, 0, "jumprope"], [83, 0, "dance"], [4, 16, "stairs"], [75, 0, "volleyball"], [10, 0, null]])
+  for (const [sport, sub, kind] of [[10, 43, "yoga"], [10, 44, "pilates"], [10, 19, "sport"], [64, 84, "pickleball"], [84, 0, "hiit"], [83, 0, "dance"], [4, 16, "stairs"], [75, 0, "sport"], [10, 0, null]])
     assert.equal(kindFromFit(sport, sub), kind);
+});
+test("a workout saved under a type that was removed is an Other sport, unless it was corrected", () => {
+  const old = { ...w(MON, { [EASY]: 1800, 160: 600 }, undefined, 40), kind: "mobility" };
+  const [a] = scorePlayer(me, [old], rules).workouts, [b] = scorePlayer(me, [{ ...old, kind_override: "yoga" }], rules).workouts;
+  assert.deepEqual([a.kind, a.points, b.kind, b.points], ["sport", 20, "yoga", 50]);
 });

@@ -1,6 +1,6 @@
 // Backup route, kept in case RunGap lets someone down.
 // Reads the JSON that the iPhone app Health Auto Export posts (Workouts, version 2).
-import { kindFromText } from "./activity.js";
+import { UNLISTED, kindFromText } from "./activity.js";
 import { histogram } from "./scoring.js";
 
 /** "2027-01-04 07:00:00 -0800" -> {t: unixSeconds, date: "2027-01-04"}; tolerates 12-hour clocks. */
@@ -33,7 +33,7 @@ export function parseHealthExport(body) {
     out.push({
       ext_id: "apple:" + String(w.id).slice(0, 80),
       source: "apple",
-      kind: kindFromText(title) || "other",
+      kind: kindFromText(title) || UNLISTED,
       title,
       local_date: start.date,
       start_ts: start.t,

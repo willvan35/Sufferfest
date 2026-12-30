@@ -50,7 +50,7 @@ function better(w, prev, before, days, prevDays, kinds) {
     if (!prev?.active) say("back", `Back at it with ${plural(w.workouts || w.active, "workout")}`);
     if (w.longest > before.longest) say("longest", `Longest workout yet, ${hours(w.longest)}`);
     if (w.best > before.best) say("best", `Best day yet, ${plural(w.best, "point")}`);
-    const fresh = w.kinds.filter((k) => k !== "other" && !before.kinds.includes(k));
+    const fresh = w.kinds.filter((k) => k !== "sport" && !before.kinds.includes(k));
     if (fresh.length) say("new", `Tried something new: ${fresh.slice(0, 2).map((k) => kinds[k].toLowerCase()).join(" and ")}`);
   }
   if (!out.length || !before) {

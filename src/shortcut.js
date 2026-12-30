@@ -1,5 +1,5 @@
 // Receives workouts from an Apple Shortcut: JSON with heart rate as one "time,bpm" line per sample.
-import { kindFromText } from "./activity.js";
+import { UNLISTED, kindFromText } from "./activity.js";
 import { parseDate } from "./health.js";
 import { histogram, isStrengthControl } from "./scoring.js";
 
@@ -18,7 +18,7 @@ export function parseShortcut(body) {
     const at = parseDate(time), bpm = parseFloat(rate);
     if (at && bpm) samples.push({ t: at.t, bpm });
   }
-  const kind = kindFromText(body.kind) || "other";
+  const kind = kindFromText(body.kind) || UNLISTED;
   const hist = histogram(samples, start.t, end.t);
   const mins = (s) => Math.round(s / 60), length = end.t - start.t;
   const covered = Object.values(hist).reduce((a, b) => a + b, 0);

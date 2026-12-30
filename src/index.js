@@ -1,6 +1,6 @@
 import { RULES } from "./rules.js";
 import { SCORING_VERSION, isStrengthControl, scorePlayer, thresholds } from "./scoring.js";
-import { KINDS, isKind, kindGroups } from "./activity.js";
+import { KINDS, isKind, kindGroups, kindOr } from "./activity.js";
 import { parseHealthExport } from "./health.js";
 import { openFit, parseFit } from "./fit.js";
 import { credentials, parseDelivery, signatureOk } from "./rungap.js";
@@ -101,7 +101,7 @@ function saveWorkout(env, player, w) {
        source=excluded.source, kind=excluded.kind, title=excluded.title, local_date=excluded.local_date,
        start_ts=excluded.start_ts, end_ts=excluded.end_ts, hist=excluded.hist, updated_at=excluded.updated_at
      WHERE hist <> excluded.hist OR end_ts <> excluded.end_ts OR kind <> excluded.kind OR title IS NOT excluded.title`,
-  ).bind(player.id, w.ext_id, w.source, w.kind || "other", w.title || null, w.local_date, w.start_ts, w.end_ts,
+  ).bind(player.id, w.ext_id, w.source, kindOr(w.kind), w.title || null, w.local_date, w.start_ts, w.end_ts,
     JSON.stringify(w.hist || {}), w.manual_z2 ?? null, w.manual_z3 ?? null, w.note || null, w.proof_id || null, now());
 }
 
@@ -125,7 +125,7 @@ const describe = (thr) => (w) => ({
   count2: w.count2, count3: w.count3, countEasy: w.countEasy, points: w.points,
   dayPoints: w.dayPoints, dayCapped: w.dayCapped,
   manual: w.source === "manual", note: w.note, proof: w.proof_id, entered: w.created_at,
-  typeWas: w.kind_override && w.kind_override !== w.device_kind ? KINDS[w.device_kind] : null,
+  typeWas: w.kind_override && w.kind_override !== w.device_kind ? KINDS[kindOr(w.device_kind)] : null,
   noHeartRate: w.source !== "manual" && w.hist === "{}",
   duplicate: w.duplicate, voided: w.voided, counted: inMonth(w),
 });
@@ -504,7 +504,7 @@ const routes = {
     try { w = parseFit(await openFit(bytes), RULES.timezone); }
     catch (e) { throw new Problem(400, e instanceof RangeError ? "That file looks damaged." : e.message); }
     w.source = req.headers.get("X-Source") === "garmin" ? "garmin" : "file";
-    w.kind ||= "other";
+    w.kind = kindOr(w.kind);
     await env.DB.batch([saveWorkout(env, player, w), touch(env, player.id)]);
     const z = scorePlayer(player, [w]).workouts[0];
     return json({ type: KINDS[w.kind], date: w.local_date, z2: z.z2, z3: z.z3 });

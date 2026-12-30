@@ -427,7 +427,8 @@ test("a manual entry needs its zones, but only strength & control can be all eas
   const add = (kind, over) => call("/api/manual", { token, body: { kind, date: "2027-01-19", start: "07:00", start_ts: at("2027-01-19T07:00:00-08:00"), minutes: 40, z2: "", z3: "", ...over } });
   for (const kind of ["pilates", "run"]) assert.match((await add(kind)).error, /Put 0/);
   const none = { z2: 0, z3: 0 };
-  assert.match((await add("mobility", none)).error, /moderate or hard/);
+  assert.equal((await add("other", none)).error, "Pick an activity.");
+  assert.match((await add("sport", none)).error, /moderate or hard/);
   assert.equal((await add("pilates", none)).status, 200);
   assert.equal((await add("barre", { start: "09:00", start_ts: at("2027-01-19T09:00:00-08:00"), z2: 0, z3: 10 })).status, 200);
   const { workouts, rules } = await call("/api/me", { token });

@@ -188,10 +188,10 @@ ${r.strengthControl.map((k, i, l) => `  * ${name(k)}${INCLUDES[k] ? `: ${INCLUDE
 - [notcontrol] Everything else scores on heart rate only, so its Easy Minutes earn nothing. The Log page offers these types:
 ${others.map(([g, list], i) => `  * ${g}: ${and(list.map(name))}${i === others.length - 1 ? "." : ";"}`).join("\n")}
 - These are the ones people ask about. They are not Strength & Control:
-  * stretching, mobility work, foam rolling, tai chi and physical therapy exercises, which are "${name("mobility")}";
+  * stretching, mobility work, foam rolling, tai chi and physical therapy exercises, which count as "${name("sport")}" and may not be logged as yoga or Pilates;
   * HIIT, CrossFit, circuits and bootcamps, which are "${name("hiit")}", except under {{hybrid}};
   * climbing, boxing, martial arts and dance, which have their own types; and
-  * carrying, shoveling and yard work, which are "${name("labor")}", however heavy it was.
+  * carrying, shoveling and yard work, which count as "${name("sport")}", however heavy it was.
 - [easylimit] In Strength & Control, each Easy Minute earns ${pts(ez)}, for up to ${lim} Easy Minutes a day (the "Easy Limit"). In detail:
   * the Easy Limit is for the whole day. A lift in the morning and Pilates at night share the same ${lim};
   * Zone 2 and Zone 3+ minutes do not use up the Easy Limit, and keep earning after it is reached;
@@ -253,7 +253,7 @@ ${r.groups.map(([g, list], i, all) => `  * ${g}: ${and(list.map(name))}${i === a
 - Watches use their own names. The Site matches them to this list as best it can, and the Participant must check that it did.
 - A Participant must correct a type that is wrong in a way that affects Points, in either direction. The Site shows the original type next to the correction.
 - Changing a type to gain Points the session did not earn is cheating under {{cheating}}.
-- If no type fits, "Other workout" is always acceptable.
+- If no type fits, pick the closest one outside Strength & Control, or "${name("sport")}". They all score the same.
 
 # Deadlines
 > Finished and on the Site before ${closeTime(r)} on ${md(r.end)}. No extensions for dead phones.
