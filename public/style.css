@@ -155,6 +155,9 @@ summary::-webkit-details-marker { display: none; }
 .log summary strong { font-size: 1.05rem; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .log summary .num { font-size: 1.4rem; font-weight: 650; line-height: 1.2; letter-spacing: -.03em; text-align: right; } .log .num s { margin-right: .45rem; font-size: 1rem; font-weight: 450; color: var(--dim); } .log summary .num.bad { color: var(--bad); }
 .hand { width: .8rem; height: .8rem; margin-left: .4rem; color: var(--dim); vertical-align: -.02em; opacity: .8; }
+/* A hairline between workouts, starting under the name. An open one is a card, so the lines beside it step back */
+.log > li:has(> details) + li::before { content: ""; display: block; height: 1px; background: var(--line); } .log > li:has(.pic) + li::before { margin-left: 3.75rem; }
+.log > li:has(> details[open])::before, .log > li:has(> details[open]) + li::before { visibility: hidden; }
 .facts { font-size: .88rem; color: var(--dim); line-height: 1.35; }
 .tally { display: flex; justify-content: flex-end; gap: .55rem; font-size: .8rem; font-weight: 550; line-height: 1.35; color: var(--dim); font-variant-numeric: tabular-nums; } .tally[hidden] { display: none; } .tally > span { display: inline-flex; align-items: center; gap: .2rem; }
 .log li.off summary strong { text-decoration: line-through; color: var(--dim); } .log li.off .num { color: var(--dim); }
