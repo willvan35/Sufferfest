@@ -130,9 +130,10 @@ const describe = (thr) => (w) => ({
   duplicate: w.duplicate, voided: w.voided, counted: inMonth(w),
 });
 
-/** For any query on workouts w: whether each one has a penalty, and how many fires from other people. */
+/** For any query on workouts w: whether each one has a penalty, and how many fires and caps from other people. */
 const REACTED = `EXISTS (SELECT 1 FROM penalties d WHERE d.owner_id = w.player_id AND d.ext_id = w.ext_id) AS docked,
-  (SELECT COUNT(*) FROM reactions f WHERE f.owner_id = w.player_id AND f.ext_id = w.ext_id AND f.kind = 'fire' AND f.player_id <> w.player_id) AS fires`;
+  (SELECT COUNT(*) FROM reactions f WHERE f.owner_id = w.player_id AND f.ext_id = w.ext_id AND f.kind = 'fire' AND f.player_id <> w.player_id) AS fires,
+  (SELECT COUNT(*) FROM reactions c WHERE c.owner_id = w.player_id AND c.ext_id = w.ext_id AND c.kind = 'cap' AND c.player_id <> w.player_id) AS caps`;
 const CAPS_LOCKED = "The contest is over, so fires and caps are locked.";
 /** Gives and lifts penalties to match the caps. Run after anything that changes the caps or the number of players. */
 async function settlePenalties(env) {
@@ -504,7 +505,7 @@ const routes = {
           SELECT player_id, ext_id, ?3, ?4, ?5 FROM workouts WHERE player_id=?1 AND ext_id=?2`).bind(...key, now())
       : env.DB.prepare("DELETE FROM reactions WHERE owner_id=? AND ext_id=? AND player_id=? AND kind=?").bind(...key)).run();
     if (kind === "cap") await settlePenalties(env);
-    if (kind === "fire") await env.DB.prepare("UPDATE scores SET rev = rev + 1 WHERE player_id=?").bind(key[0]).run();
+    if (kind !== "skull") await env.DB.prepare("UPDATE scores SET rev = rev + 1 WHERE player_id=?").bind(key[0]).run();
     return json({ ok: true });
   },
 

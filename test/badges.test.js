@@ -50,3 +50,10 @@ test("beating your own last week counts for anyone, and needs a full week before
   assert.ok(g("b", "better") && !g("a", "better") && !g("c", "better"));
   assert.ok(!get([who("a", { "02": 5, "05": 90 })], "05")("a", "better")); // January 1 to 3 isn't a whole week
 });
+test("a heart for the most fires and a cap for the most caps, for the days on screen", () => {
+  const p = [who("a", { 1: day(20, { fires: 5 }), 2: day(20, { caps: 1 }) }), who("b", { 1: day(20, { fires: 1, caps: 3 }), 2: day(20, { fires: 3 }) })];
+  const g = get(p, "02"), today = get(p, "02", ["2027-01-02"]);
+  assert.equal(g("a", "loved").text, "Most loved, 5 fires"); assert.equal(g("b", "capped").text, "Most capped, 3 caps");
+  assert.ok(!g("b", "loved") && !g("a", "capped") && today("b", "loved") && today("a", "capped"));
+  assert.ok(!get([who("a", { 1: 10 })], "01")("a", "capped"));
+});

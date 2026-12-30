@@ -71,7 +71,7 @@ export const isStrengthControl = (kind, rules = RULES) => rules.strengthControl.
 export const capsNeeded = (players, rules = RULES) => Math.max(rules.penalty.minimum, Math.ceil((players - 1) * rules.penalty.share - 1e-9));
 
 /** Bump when the scoring code itself changes, so saved scores are worked out again. */
-export const SCORING_VERSION = 7;
+export const SCORING_VERSION = 8;
 
 /**
  * Score one player's workouts. Everything is in whole minutes and everything adds up:
@@ -124,9 +124,10 @@ export function scorePlayer(player, workouts, rules = RULES) {
     for (const w of list) w.count2 = take(w.z2);
     for (const w of list) if (w.control) { w.countEasy = take(Math.min(w.easy, easyLeft)); easyLeft -= w.countEasy; }
 
-    const day = { points: 0, z2: 0, z3: 0, easy: 0, bonus: 0, penalty: 0, workouts: 0, minutes: 0, longest: 0, lifting: 0, kinds: [], by: {}, manuals: 0, capped: false, manual: false };
+    const day = { points: 0, z2: 0, z3: 0, easy: 0, bonus: 0, penalty: 0, fires: 0, caps: 0, workouts: 0, minutes: 0, longest: 0, lifting: 0, kinds: [], by: {}, manuals: 0, capped: false, manual: false };
     for (const w of list) {
       w.points = w.count2 * p.zone2 + w.count3 * p.zone3 + w.countEasy * p.easy;
+      day.fires += w.fires; day.caps += w.caps || 0; // for the badges
       // Fires from other people, for any workout that was worth something
       if (w.worth > 0) { w.bonus = w.fires * rules.firePoints; w.points += w.bonus; day.bonus += w.bonus; }
       // Capped by enough people. The minutes stay as they are; only the points are docked, half points in the player's favor.

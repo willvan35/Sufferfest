@@ -587,6 +587,7 @@ test("enough caps dock a workout by half, and taking one back returns the points
   const see = async () => (await call("/api/feed", { token: amy })).days[0].workouts.find((w) => w.id === id), score = () => total("Amy");
   await cap(amy); await cap(rest[0]); await cap(rest[1]); await cap(rest[1]); // her own doesn't count, and twice is once
   assert.deepEqual([(await see()).docked, await score()], [false, 61]);
+  assert.equal((await call("/api/board")).players.find((p) => p.name === "Amy").days["2027-01-19"].caps, 2); // for the badge, before any penalty
   await cap(rest[2]);
   const w = await see();
   assert.deepEqual([w.docked, w.penalty, w.points, w.dayPoints, await score()], [true, 30, 31, 31, 31]);
