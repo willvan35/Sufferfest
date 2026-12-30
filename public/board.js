@@ -1,5 +1,5 @@
-import { $, live, avatar, capFor, closeTime, dateRange, daysBetween, el, fmt, isOver, niceDate, plural, zoneText } from "./common.js";
-import { badge, badges } from "./badges.js";
+import { $, live, avatar, capFor, closeTime, dateRange, daysBetween, el, fmt, isOver, niceDate, plural } from "./common.js";
+import { badge, badges, meaning } from "./badges.js";
 
 let data, open = null, view = "month";
 
@@ -22,23 +22,11 @@ function when(r) {
   if (r.today === r.end) return `Last day. Closes at ${closeTime(r)} Pacific`;
   return `Day ${daysBetween(r.start, r.today) + 1} of ${daysBetween(r.start, r.end) + 1}`;
 }
-function ago(ts) {
-  if (!ts) return "";
-  const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60));
-  return "Updated " + (m < 2 ? "just now" : m < 60 ? `${m} minutes ago` : m < 2880 ? plural(Math.round(m / 60), "hour") + " ago" : plural(Math.round(m / 1440), "day") + " ago");
-}
-
-function detail(p, r, earned) {
-  const parts = [`${fmt(p.z3)} min hard`, `${fmt(p.z2)} moderate`];
-  if (p.easy) parts.push(`${fmt(p.easy)} easy (Strength & Control)`);
-  if (p.bonus) parts.push(`${plural(p.bonus, "point")} from fires`);
-  if (p.penalty) parts.push(`−${plural(p.penalty, "point")} from cap penalties`);
-  return el("div", { class: "detail", id: "d" + p.id },
-    p.goal && el("p", { class: "goal" }, el("span", { class: "quiet" }, "January goal"), p.goal),
-    earned.length > 0 && el("div", { class: "earned" }, earned.map((b) => badge(b, true))),
-    el("p", {}, parts.join(", ")),
-    el("p", { class: "quiet" }, `${zoneText(p.thresholds.zone2, p.thresholds.zone3)} ${ago(p.updated)}`));
-}
+/** What someone is after, and what each of their badges means. */
+const detail = (p, earned) => el("div", { class: "detail", id: "d" + p.id },
+  p.goal && el("p", { class: "goal" }, `“${p.goal}”`),
+  earned.length > 0 && el("ul", { class: "earned" }, earned.map(meaning)),
+  !p.goal && !earned.length && el("p", { class: "quiet" }, "No goal or badges yet"));
 
 function drawBoard() {
   const { rules: r } = data, dates = dateRange(r.start, r.end);
@@ -66,7 +54,7 @@ function drawBoard() {
     }));
     const isOpen = open === p.id;
     const sub = [t && view !== "today" && `+${t} today`, p.manualCount && `${p.manualCount} manual`].filter(Boolean).join(", ");
-    return el("li", { class: p.id === data.me ? "mine" : null },
+    return el("li", { class: [p.id === data.me && "mine", isOpen && "open"].filter(Boolean).join(" ") || null },
       el("button", { class: "row", "data-id": p.id, "aria-expanded": String(isOpen), "aria-controls": "d" + p.id, onclick: () => { open = isOpen ? null : p.id; drawBoard(); } },
         el("span", { class: "rank num" }, p.total ? place : ""),
         avatar(p),
@@ -75,7 +63,7 @@ function drawBoard() {
           myTotal > 0 && p.total > myTotal && el("small", { class: "ahead", title: `${plural(p.total - myTotal, "point")} ahead of you` }, `+${fmt(p.total - myTotal)}`),
           fmt(p.total)),
         (sub || earned.get(p.id).length > 0) && el("span", { class: "under" }, el("small", {}, sub), el("span", { class: "badges" }, earned.get(p.id).map((b) => badge(b)))), strip),
-      isOpen && detail(p, r, earned.get(p.id)));
+      isOpen && detail(p, earned.get(p.id)));
   }));
   if (!players.length) list.append(el("li", {}, el("p", {}, "Nobody here yet.")));
   if (hadFocus) $(`[data-id="${hadFocus}"]`)?.focus();

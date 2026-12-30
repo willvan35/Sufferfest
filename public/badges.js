@@ -75,7 +75,13 @@ export function badges(players, r, days = null) {
 }
 
 const icon = (key) => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`; return t.content.firstChild; };
-/** One badge. With words, for the list inside an open row and the key. */
-export const badge = ({ key, n, text }, words = false) => el("span", { class: `badge b-${key}`, title: text, ...(words ? {} : { role: "img", "aria-label": text }) },
-  ...(key === "streak" ? [el("b", {}, n), words ? text.slice(String(n).length + 1) : null] // just the number
-    : [icon(key), !words && n ? el("b", {}, n) : null, words ? text : null]));
+const mark = ({ key, n }) => (key === "streak" ? el("b", {}, n) : icon(key)); // a streak is just its number
+/** One badge, beside a name. */
+export const badge = (b) => el("span", { class: `badge b-${b.key}`, title: b.text, role: "img", "aria-label": b.text }, mark(b), b.key !== "streak" && b.n ? el("b", {}, b.n) : null);
+/** What it means, as a line in a list: "Most hard minutes, 44" becomes a label and its number. */
+export function meaning(b) {
+  const words = b.key === "streak" ? b.text.slice(String(b.n).length + 1) : b.text, cut = words.lastIndexOf(", ");
+  const label = cut < 0 ? words : words.slice(0, cut);
+  return el("li", { class: `b-${b.key}` }, el("span", { class: "badge", "aria-hidden": b.key === "streak" ? null : "true" }, mark(b)),
+    el("span", {}, label[0].toUpperCase() + label.slice(1)), cut >= 0 && el("span", { class: "num" }, words.slice(cut + 2)));
+}
