@@ -10,7 +10,9 @@ const prePeriod = (pre, rules) =>
   el("details", { class: "fold pre", open: preOpen ?? rules.today < rules.start, ontoggle: (e) => { preOpen = e.target.open; } },
     el("summary", {}, el("h3", {}, "Pre-period")),
     pre.workouts.length
-      ? el("ul", { class: "log" }, pre.workouts.map((w) => workoutItem(w, rules, { who: w.name, test: true, extra: controls(w, rules), reacts: reactions(w, rules, pre.me) })))
+      ? [...Map.groupBy(pre.workouts, (w) => w.date)].map(([date, list]) => el("section", { class: "day" },
+          el("h4", {}, heading(date, rules.today)),
+          el("ul", { class: "log" }, list.map((w) => workoutItem(w, rules, { who: w.name, test: true, extra: controls(w, rules), reacts: reactions(w, rules, pre.me) })))))
       : el("p", { class: "quiet" }, "Nothing yet"));
 async function change(path, body) {
   try { await api(path, { method: "POST", body }); } catch (e) { alert(e.message); }

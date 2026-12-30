@@ -191,7 +191,7 @@ export function workoutItem(w, r, { who, extra, test, reacts } = {}) {
     !w.counted && !test && (w.date < r.start ? "Pre-period" : "After the end"),
   ].filter(Boolean);
   const key = `${who || ""}|${w.id}`, docked = w.docked && !w.voided && !w.duplicate;
-  const facts = [who && w.type, (!who || test) && niceDate(w.date), `${fmt(w.minutes)} min`].filter(Boolean);
+  const facts = [who && w.type, !who && niceDate(w.date), `${fmt(w.minutes)} min`].filter(Boolean);
   const added = w.manual && `Added ${new Date(w.entered * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
   return el("li", { class: w.voided || w.duplicate ? "off" : null },
     el("details", { open: expanded.has(key), ontoggle: (e) => (e.target.open ? expanded.add(key) : expanded.delete(key)) },
