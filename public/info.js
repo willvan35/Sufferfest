@@ -37,7 +37,7 @@ function posting(r) {
   return [
     p("There are two ways to post. Syncing is recommended: it takes a few steps to set up and costs about $5 for 3 months, paid to RunGap, then it posts your workouts for you. Adding a workout yourself is free and takes a minute or two each time."),
     el("h3", {}, "Before anything else"),
-    steps("Record every workout on your Apple Watch or Garmin. A chest strap is fine if it’s paired to one of them. Without heart rate, only lifting, Pilates, yoga and barre can score.", "Start the recording when you start and stop it when you stop.", "Pick the right activity on your watch, especially for lifting, Pilates, yoga and barre, which are scored differently."),
+    steps("Record every workout on your Apple Watch or Garmin. A chest strap is fine if it’s paired to one of them. Every workout needs heart rate to score, including lifting, Pilates, yoga and barre.", "Start the recording when you start and stop it when you stop.", "Pick the right activity on your watch, especially for lifting, Pilates, yoga and barre, which are scored differently."),
     el("h3", {}, "Sync with RunGap"),
     p("RunGap is a paid iPhone app that reads your workouts from Apple Health or Garmin and sends them here."),
     steps("Install RunGap and start its Quarterly Swag Bag, which sending needs. You pay RunGap through the App Store, not this site or the organizer. It’s $4.99 in the US and renews every 3 months until you cancel it.",
@@ -54,7 +54,7 @@ function posting(r) {
       "Copy the whole answer and paste it into the box on the Log page. The form fills itself in.",
       "Compare the numbers with your chart. AI misreads charts sometimes, and the numbers are yours once you add them.",
       "Attach the screenshot and add the workout."),
-    p("Manual workouts are marked for everyone to see. Every one needs a screenshot, even if you type the numbers in. For lifting, Pilates, yoga or barre with no heart rate chart, show the date, start time and length, and leave the zones blank."),
+    p("Manual workouts are marked for everyone to see. Every one needs a screenshot of the heart rate chart, even if you type the numbers in. If you were never in a zone, put 0."),
     el("h3", {}, "Common questions"),
     ask("My workout hasn’t shown up", p("Open RunGap, since iPhones don’t always let apps run in the background. If it’s in RunGap but not here, share it to Webhook by hand. Your Log page says what went wrong with the last upload. If nothing works, add it manually. If it syncs later, only the synced copy counts.")),
     ask("It came through with no heart rate", p("Check that RunGap is allowed to read heart rate in the Health app’s settings, then share it again. If your watch has the chart, add the workout manually from a screenshot.")),
@@ -86,7 +86,7 @@ function points(r) {
   const a3 = 29, a2 = 10, run3 = 60, ride2 = 90, room = Math.max(0, wd - run3), got2 = Math.min(ride2, room);
   const special = r.strengthControl, both = Math.min(70, lim);
   return [
-    p("Every minute of a workout is easy, moderate or hard, depending on your heart rate. Find the minute, find the points."),
+    p("Every minute of a workout is easy, moderate or hard, depending on your heart rate. No heart rate, no points."),
     table(["Each minute", "Strength & Control", "Everything else"], [
       [HARD, plural(z.zone3, "point"), plural(z.zone3, "point")], [MODERATE, plural(z.zone2, "point"), plural(z.zone2, "point")],
       [EASY, `${plural(z.easy, "point")}*`, "0"]]),
@@ -109,7 +109,7 @@ function points(r) {
     el("div", { class: "example" }, el("div", { class: "pair" }, el("div", {}, el("label", { for: "c-max" }, "Max heart rate"), max), el("div", {}, el("label", { for: "c-rest" }, "Resting heart rate"), rest)), out),
     el("details", { class: "ask", id: "heart" }, el("summary", {}, "How do I find my heart rates?"), el("div", {}, heartHelp())),
     el("h3", {}, "One workout"),
-    p("Each minute gets the average heart rate for that minute, which puts it in a zone. Pauses don’t count, except as easy minutes in Strength & Control. Then the workout is rounded to whole minutes and added up."),
+    p("Each minute gets the average heart rate for that minute, which puts it in a zone. Pauses don’t count. Then the workout is rounded to whole minutes and added up."),
     example(p("A 45-minute run"), table(null, [["Hard (zone 3+)", `${a3} min × ${z.zone3}`, fmt(a3 * z.zone3)], ["Moderate (zone 2)", `${a2} min × ${z.zone2}`, fmt(a2 * z.zone2)], ["Easy (below zone 2)", `${45 - a3 - a2} min × 0`, "0"]], ["Points", "", fmt(a3 * z.zone3 + a2 * z.zone2)])),
     el("h3", {}, "The daily cap"),
     p(`Up to ${wd / 60} hours a day count on weekdays, and ${we / 60} hours on Saturdays and Sundays${r.extraWeekendDays.length ? `, plus ${r.extraWeekendDays.map(day).join(" and ")}` : ". Holidays on a weekday get the weekday cap"}. It covers the whole day, with all your workouts pooled together. Easy minutes only use it up when they earn points.`),
@@ -120,9 +120,9 @@ function points(r) {
     el("h3", {}, "It all adds up"),
     p("Workouts add up to the day’s tile on the leaderboard, and the tiles add up to the total. Tap any workout in the feed to see its math. On the leaderboard, a brighter tile means more points, a clipped corner means the day includes a manual workout, and gaps separate the weeks."),
     el("h3", {}, "Common questions"),
-    ask("Does rest between sets count?", p("Yes, as easy minutes, for normal rests. Stop the recording when you’re done.")),
+    ask("Does rest between sets count?", p("Yes, in Strength & Control, for normal rests. Leave the recording running between sets, and stop it when you’re done. Paused time doesn’t count.")),
     ask("I did Pilates and my heart rate got high", p(`Then you earn more. Hard minutes are worth ${z.zone3} in Pilates, the same as in a run, and they don’t use up the ${lim}.`)),
-    ask("My watch lost my heart rate partway", p("In Strength & Control, the missing minutes count as easy. In anything else, they don’t count.")),
+    ask("My watch lost my heart rate partway", p("The minutes it recorded count. The missing ones don’t, in any activity. Wear it snug, above the wrist bone.")),
     ask("My class was a mix", p("Pick whatever took up most of the time. If you recorded the parts separately, each one is scored as what it was.")),
     ask("My activity isn’t on the list", p("Pick the closest one, or Other workout. It scores on heart rate like everything else.")),
     ask("Why did a workout’s points go down?", p("You added a harder workout on the same day and went over the cap, so it took some of the minutes. Your day’s total didn’t go down.")),

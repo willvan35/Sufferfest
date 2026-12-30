@@ -1,7 +1,6 @@
 // The prompt people copy into their own AI, and the reader for what it sends back.
 export function buildPrompt({ thresholds: t, rules: r }) {
   const p = r.pointsPerMinute;
-  const special = r.strengthControl.map((k) => r.kinds[k]).join(", ");
   return `I'm logging a workout for a fitness competition. I've attached one or more screenshots from my watch or fitness app that show my heart rate over time. Work out how many minutes I spent in each zone.
 
 My zones, for this competition only:
@@ -14,9 +13,9 @@ How to read it:
 - Ignore the zones my app shows, unless their bpm ranges match mine exactly.
 - Leave out pauses and anything after the workout ended.
 - If a stretch sits right on a line, count it in the lower zone.
-- These activities can also be logged without heart rate: ${special}. If I did one of them and there is no heart rate chart, put 0 for both zones and fill in the rest.
+- If I was never in a zone, put 0 for it. That is a normal answer for lifting, Pilates or yoga.
 - Zone 2 plus zone 3+ can't be longer than the workout. Round to whole minutes.
-- Don't guess. For anything else, if you can't see a heart rate chart with readable numbers, say so and tell me which screenshot to take instead. If one detail is missing, write "unknown" for it.
+- Don't guess. If you can't see a heart rate chart with readable numbers, say so and tell me which screenshot to take instead. If one detail is missing, write "unknown" for it.
 
 Today is ${r.today}. My friends can audit this, so accuracy matters more than a high score.
 

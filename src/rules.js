@@ -29,7 +29,8 @@ export const RULES = {
   zone2From: 0.6,
   zone3From: 0.7,
 
-  // Strength & Control: hard work that doesn't always raise the heart rate. Easy minutes count too, up to
+  // Strength & Control: hard work that doesn't always raise the heart rate. Easy minutes count too,
+  // as long as there is heart rate for them, up to
   // this many a day across all of it. Zone 2 and up score like any other activity and don't use up the limit.
   // The names are from KINDS in activity.js. The menus, the Info page and the terms all follow this list.
   strengthControl: ["strength", "pilates", "yoga", "barre"],

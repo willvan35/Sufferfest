@@ -34,7 +34,7 @@ All in `src/rules.js`. Change a number, push, and the whole month re-scores.
 - Zones start at 60% and 70% of the gap between resting and max heart rate.
 - Up to 2 hours a day count on weekdays, 4 on weekends. Zone 3+ counts first, then zone 2, then easy minutes. Within each, the day's earlier workouts count first.
 - Everything adds up: each workout is rounded to whole minutes, workouts add up to the day's tile, and tiles add up to the total. Tap any workout in the feed to see the math.
-- Strength & Control (lifting, Pilates, yoga, barre): easy minutes, below zone 2, also earn 1 point each, up to 45 a day across all of it. Zone 2 and up scores like anything else and doesn't use up the 45. Easy minutes that earn points count toward the daily cap. Change the list with `strengthControl` and the limit with `easyMinutes`.
+- Strength & Control (lifting, Pilates, yoga, barre): easy minutes, below zone 2 with heart rate recorded, also earn 1 point each, up to 45 a day across all of it. Zone 2 and up scores like anything else and doesn't use up the 45. Easy minutes that earn points count toward the daily cap. Change the list with `strengthControl` and the limit with `easyMinutes`.
 
 The terms live in `public/terms.js` and take their numbers from `src/rules.js`. The lists of activities come from `src/activity.js`, and the worked examples from `public/examples.js`. Joining requires accepting them, and `/admin` shows who accepted which version and when. After `closesAt`, the site refuses new workouts and changes; you can still void and correct.
 
@@ -49,7 +49,7 @@ The terms live in `public/terms.js` and take their numbers from `src/rules.js`. 
 | Health Auto Export | Yes | Backup for Apple Watch |
 | Apple Shortcut | If the phone is unlocked | Free, experimental, Apple Watch. Each person builds their own. `src/shortcut.js`, by JR |
 
-If the same session arrives twice, it counts once: a synced copy with heart rate beats a manual one, and after that the higher score wins.
+If the same session arrives twice, it counts once: a synced copy that scored beats a manual one, and after that the higher score wins.
 
 ## Wagers
 

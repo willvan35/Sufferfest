@@ -156,6 +156,7 @@ function math(w, r) {
   line(`${HARD}, ${w.zones.zone3}+ bpm`, w.count3, w.z3, p.zone3);
   line(`${MODERATE}, ${w.zones.zone2} to ${w.zones.zone3 - 1} bpm`, w.count2, w.z2, p.zone2);
   if (w.easy > 0) w.control ? line(EASY, w.countEasy, w.easy, p.easy) : line(EASY, w.easy, w.easy, 0);
+  if (w.silent > 0) line("Paused or no heart rate", w.silent, w.silent, 0);
   const lost = w.z2 + w.z3 - w.count2 - w.count3, lostEasy = w.control ? w.easy - w.countEasy : 0;
   const cap = `${capFor(w.date, r) / 60}-hour daily cap`, limit = `${r.easyMinutes}-minute daily limit for easy minutes`;
   if (lost) why.push(`${lost} min over the ${cap}.`);

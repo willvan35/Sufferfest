@@ -49,17 +49,18 @@ export function histogram(samples, start, end) {
   return hist;
 }
 
-/** Seconds in zone 2 and in zone 3+ for one workout. */
+/** Seconds below zone 2, in zone 2 and in zone 3+ for one workout. Time with no heart rate is in none of them. */
 export function zoneSeconds(w, thr) {
   if (w.manual_z2 != null || w.manual_z3 != null)
-    return { z2: (w.manual_z2 || 0) * 60, z3: (w.manual_z3 || 0) * 60 };
-  let z2 = 0, z3 = 0;
+    return { easy: Math.max(0, w.end_ts - w.start_ts - ((w.manual_z2 || 0) + (w.manual_z3 || 0)) * 60), z2: (w.manual_z2 || 0) * 60, z3: (w.manual_z3 || 0) * 60 };
+  let easy = 0, z2 = 0, z3 = 0;
   const hist = typeof w.hist === "string" ? JSON.parse(w.hist) : w.hist;
   for (const [bpm, secs] of Object.entries(hist)) {
     if (+bpm >= thr.zone3) z3 += secs;
     else if (+bpm >= thr.zone2) z2 += secs;
+    else easy += secs;
   }
-  return { z2, z3 };
+  return { easy, z2, z3 };
 }
 
 /** Strength & Control scores its easy minutes too. See rules.js. */
@@ -87,18 +88,17 @@ export function scorePlayer(player, workouts, rules = RULES) {
     const minutes = Math.round((w.end_ts - w.start_ts) / 60);
     // Round the two zones together, so they never add up to more than the workout
     const z3 = Math.round(z.z3 / 60), z2 = Math.round((z.z2 + z.z3) / 60) - z3;
-    // Everything below zone 2, including rests and minutes with no heart rate
-    const easy = Math.max(0, minutes - z2 - z3);
+    // Rounded together with the zones again. silent is pauses and lost heart rate, which score nothing in any activity.
+    const easy = Math.min(minutes, Math.round((z.easy + z.z2 + z.z3) / 60)) - z2 - z3, silent = minutes - easy - z2 - z3;
     const worth = z2 * p.zone2 + z3 * p.zone3 + (control ? Math.min(easy, rules.easyMinutes) * p.easy : 0);
-    return { ...w, kind, control, minutes, easy, z2, z3, worth, duplicate: false, count2: 0, count3: 0, countEasy: 0, points: 0 };
+    return { ...w, kind, control, minutes, silent, easy, z2, z3, worth, duplicate: false, count2: 0, count3: 0, countEasy: 0, points: 0 };
   });
 
-  // The same session from two places counts once. A device that measured heart rate beats a manual entry,
-  // then the higher score wins, and a device wins a tie.
-  const measured = (w) => w.source !== "manual" && w.worth > 0 && !["{}", undefined].includes(typeof w.hist === "string" ? w.hist : JSON.stringify(w.hist));
-  const rank = (w) => (inMonth(w) ? 2 : 0) + (measured(w) ? 1 : 0);
+  // The same session from two places counts once. A device that scored beats a manual entry,
+  // and after that the higher score wins.
+  const rank = (w) => (inMonth(w) ? 2 : 0) + (w.source !== "manual" && w.worth > 0 ? 1 : 0);
   const kept = [];
-  for (const w of [...scored].sort((a, b) => rank(b) - rank(a) || b.worth - a.worth || (a.source === "manual") - (b.source === "manual"))) {
+  for (const w of [...scored].sort((a, b) => rank(b) - rank(a) || b.worth - a.worth)) {
     if (w.voided) continue;
     w.duplicate = kept.some((k) => {
       const overlap = Math.min(k.end_ts, w.end_ts) - Math.max(k.start_ts, w.start_ts);

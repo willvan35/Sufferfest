@@ -250,7 +250,7 @@ test("a bet goes from challenge to result, and only the two people can answer it
   await run(a, 0, 30); await run(b, 10, 20); // 60 points to 50, and level on minutes
   let now = await call("/api/bets", { token: c });
   assert.deepEqual(now.open.map((x) => [x.from.score, x.to.score, x.ahead]).sort(), [[60, 50, 1], [60, 60, 0]]);
-  await call("/api/manual", { token: a, body: { kind: "strength", date: "2027-01-06", start: "17:00", start_ts: at("2027-01-06T17:00:00-08:00"), minutes: 15 } });
+  await call("/api/manual", { token: a, body: { kind: "strength", date: "2027-01-06", start: "17:00", start_ts: at("2027-01-06T17:00:00-08:00"), minutes: 15, z2: 0, z3: 0 } });
   on("2027-01-11T07:59:00Z"); // still January 10 in California
   assert.equal((await call("/api/bets", { token: c })).done.length, 0);
   on("2027-01-11T08:00:00Z");
@@ -421,13 +421,15 @@ test("a manual workout needs a screenshot, whatever the type", async () => {
   assert.ok((await mine())[0].proof);
   Date.now = was;
 });
-test("strength & control can be logged with only its length, and everything else needs its zones", async () => {
+test("a manual entry needs its zones, but only strength & control can be all easy", async () => {
   const was = Date.now; Date.now = () => Date.parse("2027-01-20T20:00:00Z");
   const { token } = await call("/api/join", { body: { code: "code", name: "Reformer", hr_max: 190, hr_rest: 50, accept: "1.2", watch: "apple" } });
   const add = (kind, over) => call("/api/manual", { token, body: { kind, date: "2027-01-19", start: "07:00", start_ts: at("2027-01-19T07:00:00-08:00"), minutes: 40, z2: "", z3: "", ...over } });
-  assert.match((await add("mobility")).error, /moderate or hard/);
-  assert.equal((await add("pilates")).status, 200);
-  assert.equal((await add("barre", { start: "09:00", start_ts: at("2027-01-19T09:00:00-08:00"), z3: 10 })).status, 200);
+  for (const kind of ["pilates", "run"]) assert.match((await add(kind)).error, /Put 0/);
+  const none = { z2: 0, z3: 0 };
+  assert.match((await add("mobility", none)).error, /moderate or hard/);
+  assert.equal((await add("pilates", none)).status, 200);
+  assert.equal((await add("barre", { start: "09:00", start_ts: at("2027-01-19T09:00:00-08:00"), z2: 0, z3: 10 })).status, 200);
   const { workouts, rules } = await call("/api/me", { token });
   assert.deepEqual(workouts.map((w) => [w.type, w.easy, w.countEasy, w.points]), [["Barre", 30, 5, 25], ["Pilates", 40, 40, 40]]);
   assert.equal(rules.groups[0][0], "Strength & Control");
@@ -451,7 +453,7 @@ test("a manual entry shows exactly what was changed after the AI read it", async
   assert.equal(await note({}, { ...read, start: undefined }), ". Not in the AI’s answer, added by hand: start time");
   assert.equal(await note({ z3: 46 }, { ...read, start: undefined }), ", then edited by hand: hard minutes 45 → 46. Not in the AI’s answer, added by hand: start time");
   assert.equal(await note({ kind: "strength" }, { ...read }), "");
-  assert.equal(await note({ kind: "strength", z2: "", z3: "" }, { ...read, z2: 0, z3: 0 }), "");
+  assert.equal(await note({ kind: "strength", z2: 0, z3: 0 }, { ...read, z2: 0, z3: 0 }), "");
   assert.ok(!(await note({}, { ...read, z3: "<b>x</b>" })).includes("<b>"));
   Date.now = was;
 });

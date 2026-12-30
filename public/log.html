@@ -63,7 +63,7 @@
       </div>
     </div></details>
   </div></details>
-  <details class="card" id="upload"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Upload a workout</strong><span class="quiet" id="uploadsub">You’ll need a screenshot of it</span></span></summary><div>
+  <details class="card" id="upload"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Upload a workout</strong><span class="quiet" id="uploadsub">You’ll need a heart rate screenshot</span></span></summary><div>
     <form id="manual">
     <label for="mkind">What did you do?</label><select id="mkind" required></select>
     <p id="control" class="quiet" hidden></p>
@@ -75,13 +75,12 @@
         <li>Copy the whole answer and paste it here.<label for="paste" class="sr">The AI’s answer</label><textarea id="paste" rows="2"></textarea><p class="msg" id="pastemsg" role="status"></p></li>
       </ol>
       <button type="button" class="textbtn" id="typeit">Type it in instead</button>
-      <p class="quiet" id="nochart" hidden>No heart rate? Type it in with the zones left blank.</p>
     </div>
     <fieldset class="bare" id="fields" hidden disabled>
       <div class="pair"><div><label for="mdate">Date</label><input type="date" id="mdate" required></div><div><label for="mstart">Start time</label><input type="time" id="mstart" required></div></div>
       <label for="mmin">Minutes</label><input id="mmin" type="number" min="1" max="1440" inputmode="numeric" required>
-      <div id="zonebox"><div class="pair"><div><label for="m2">Moderate minutes <small>Zone 2, <span id="r2"></span></small></label><input id="m2" type="number" min="0" max="1440" inputmode="numeric"></div><div><label for="m3">Hard minutes <small>Zone 3+, <span id="r3"></span></small></label><input id="m3" type="number" min="0" max="1440" inputmode="numeric"></div></div></div>
-      <label for="mproof">Screenshot <small>Required, visible to everyone</small></label><input type="file" id="mproof" accept="image/*" required>
+      <div id="zonebox"><div class="pair"><div><label for="m2">Moderate minutes <small>Zone 2, <span id="r2"></span></small></label><input id="m2" type="number" min="0" max="1440" inputmode="numeric" placeholder="0 if none" required></div><div><label for="m3">Hard minutes <small>Zone 3+, <span id="r3"></span></small></label><input id="m3" type="number" min="0" max="1440" inputmode="numeric" placeholder="0 if none" required></div></div></div>
+      <label for="mproof">Heart rate screenshot <small>Required, visible to everyone</small></label><input type="file" id="mproof" accept="image/*" required>
       <p id="worth" class="state" role="status"></p>
       <button class="btn" id="addbtn">Log it</button>
     </fieldset>

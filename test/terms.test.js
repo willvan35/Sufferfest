@@ -32,7 +32,7 @@ test("every worked example is what the site would score", () => {
     assert.equal(scorePlayer(me, [one]).total, workOut(x, sent).points, x.what);
   }
   // The two sentences in the terms about 40 easy minutes twice, and then 10 more hard ones
-  const day = (hard) => scorePlayer(me, [run("2027-01-04", {}, 5e8, 2400, { kind: "strength" }), run("2027-01-04", { 160: hard * 60 }, 6e8, 2400 + hard * 60, { kind: "yoga" })]).total;
+  const day = (hard) => scorePlayer(me, [run("2027-01-04", { 100: 2400 }, 5e8, 2400, { kind: "strength" }), run("2027-01-04", { 100: 2400, 160: hard * 60 }, 6e8, 2400 + hard * 60, { kind: "yoga" })]).total;
   assert.ok(text.includes(`earn ${day(0)} Points, not 80`) && text.includes(`would add ${day(10) - day(0)} on top`));
 });
 test("the example zones and the maximum score are right", () => {

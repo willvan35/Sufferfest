@@ -12,7 +12,7 @@ const w = (date, hist, more = {}) => {
   const start_ts = Date.parse(date + (more.at || "T06:00:00-08:00")) / 1000, mins = more.mins ?? Object.values(hist).reduce((a, b) => a + b, 0);
   return { ext_id: "w" + n++, source: "rungap", kind: "run", local_date: date, start_ts, end_ts: start_ts + mins * 60, hist: JSON.stringify(Object.fromEntries(Object.entries(hist).map(([b, m]) => [b, m * 60]))), voided: null, ...more };
 };
-const lift = (date, mins, at = "T18:00:00-08:00") => w(date, {}, { kind: "strength", mins, at });
+const lift = (date, mins, at = "T18:00:00-08:00") => w(date, { 100: mins }, { kind: "strength", at });
 const rival = (id, name, days) => ({ id, name, days, total: Object.values(days).reduce((s, d) => s + d.points, 0) });
 const every = (points, from, to) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`2027-01-${String(from + i).padStart(2, "0")}`, { points }]));
 const stats = (today, workouts, { others = [], bets = [], now = today + NOON } = {}) => {
@@ -55,7 +55,7 @@ test("a stray high reading doesn't stretch the chart", () => {
 });
 test("voided, duplicate, manual, silent and practice workouts stay out of the chart", () => {
   const s = stats("2027-01-20", [w("2027-01-18", { 160: 30 }), w("2027-01-18", { 150: 29 }), w("2027-01-17", { 160: 40 }, { voided: "no" }),
-    w("2026-12-28", { 160: 40 }), lift("2027-01-19", 30), w("2027-01-16", {}, { source: "manual", manual_z2: 5, manual_z3: 20, mins: 30 })]);
+    w("2026-12-28", { 160: 40 }), w("2027-01-19", {}, { kind: "strength", mins: 30 }), w("2027-01-16", {}, { source: "manual", manual_z2: 5, manual_z3: 20, mins: 30 })]);
   assert.equal(s.heart.bands.reduce((a, b) => a + b.minutes, 0), 30);
   assert.deepEqual(s.heart.left, { silent: 1, manual: 1 });
   assert.equal(s.workouts, 3);

@@ -120,7 +120,7 @@ const inMonth = (w) => w.local_date >= RULES.start && w.local_date <= RULES.end;
 /** What anyone can see about a workout. Everything needed to settle an argument. */
 const describe = (thr) => (w) => ({
   id: w.ext_id, source: w.source, kind: w.kind, type: KINDS[w.kind], date: w.local_date,
-  start: w.start_ts, minutes: w.minutes, z2: w.z2, z3: w.z3, easy: w.easy, control: w.control, zones: thr,
+  start: w.start_ts, minutes: w.minutes, z2: w.z2, z3: w.z3, easy: w.easy, silent: w.silent, control: w.control, zones: thr,
   // What counted after the daily cap. points = these minutes times their rate.
   count2: w.count2, count3: w.count3, countEasy: w.countEasy, points: w.points,
   dayPoints: w.dayPoints, dayCapped: w.dayCapped,
@@ -220,6 +220,7 @@ async function saveManual(req, env) {
   if (!isKind(b.kind)) throw new Problem(400, "Pick an activity.");
   const minutes = Math.round(Number(b.minutes));
   if (!(minutes >= 1 && minutes <= 1440)) throw new Problem(400, "Enter how many minutes the workout lasted.");
+  if ([b.z2, b.z3].some((v) => v == null || v === "")) throw new Problem(400, "Enter your moderate and hard minutes. Put 0 if there were none.");
   const z2 = Math.round(Number(b.z2 || 0)), z3 = Math.round(Number(b.z3 || 0));
   if (!(z2 >= 0 && z3 >= 0)) throw new Problem(400, "Minutes can't be negative.");
   if (!isStrengthControl(b.kind) && z2 + z3 === 0) throw new Problem(400, "Enter your moderate or hard minutes.");

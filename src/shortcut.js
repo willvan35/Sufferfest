@@ -26,8 +26,7 @@ export function parseShortcut(body) {
   // A watch reads heart rate every few seconds in a workout, but only every few minutes the rest of the day.
   if (length > (isStrengthControl(kind) ? 4 : 3) * 3600 && covered < length / 2)
     throw fail("stale_start", `That is ${mins(length)} minutes, with heart rate for only ${mins(covered)}. The saved start time is probably old.`);
-  // Strength & Control scores without heart rate, so it is kept even with none
-  if (!isStrengthControl(kind) && !Object.keys(hist).length) throw fail("no_heart_rate", "No heart rate arrived for that time.");
+  if (!Object.keys(hist).length) throw fail("no_heart_rate", "No heart rate arrived for that time.");
   return {
     ext_id: "shortcut:" + start.t, source: "shortcut", kind, title: "",
     local_date: start.date, start_ts: start.t, end_ts: end.t, hist,

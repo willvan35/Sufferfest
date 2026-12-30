@@ -40,10 +40,11 @@ function worth() {
   $("#control").hidden = !control;
   $("#control").textContent = `Strength & Control: easy minutes earn points too, up to ${r.easyMinutes} a day.`;
   $("#chart").hidden = !picked || typing;
-  $("#typeit").hidden = !!fromAI; $("#nochart").hidden = !control || !!fromAI;
+  $("#typeit").hidden = !!fromAI;
   $("#fields").hidden = $("#fields").disabled = !show; // disabled, so a hidden box can't block the button
   const easy = control ? Math.min(Math.max(0, n("#mmin") - n("#m2") - n("#m3")), r.easyMinutes) : 0;
-  const pts = n("#m2") * p.zone2 + n("#m3") * p.zone3 + easy * p.easy;
+  const filled = $("#mmin").value && $("#m2").value && $("#m3").value; // easy points wait until the zones are in
+  const pts = n("#m2") * p.zone2 + n("#m3") * p.zone3 + (filled ? easy * p.easy : 0);
   $("#worth").textContent = pts ? `${fmt(pts)} points` : "";
 }
 $("#manual").oninput = (e) => { if (e.target.id === "mkind") say($("#manmsg"), ""); if (e.target.id === "paste") return; worth(); };
@@ -81,7 +82,7 @@ $("#manual").onsubmit = async (e) => {
   $("#addbtn").disabled = true; say($("#manmsg"), "Saving");
   try {
     const date = $("#mdate").value, start = $("#mstart").value, file = $("#mproof").files[0];
-    if (!file) throw new Error("Add a screenshot of the workout.");
+    if (!file) throw new Error("Add a screenshot of your heart rate.");
     const { id } = await api("manual", { method: "POST", auth, body: {
       kind: $("#mkind").value, date, start, start_ts: new Date(`${date}T${start}`).getTime() / 1000,
       minutes: $("#mmin").value, z2: $("#m2").value, z3: $("#m3").value,

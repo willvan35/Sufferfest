@@ -38,7 +38,8 @@ export function termsText(r) {
   return `
 # The short version
 > The whole competition on one screen. If you only read one article, read this one.
-- Work out wearing your Apple Watch or Garmin, and get the workout onto the Site by syncing it or logging it yourself.
+- Every workout must be recorded with heart rate, on your Apple Watch or Garmin. No heart rate means no Points, in any activity.
+- Get each workout onto the Site by syncing it or logging it yourself.
 - You earn Points by the minute. Your heart rate decides how much each minute is worth:
   * Hard (Zone 3 and up): ${pts(z3)} a minute, whatever the activity;
   * Moderate (Zone 2): ${pts(z2)} a minute, whatever the activity; and
@@ -47,7 +48,7 @@ export function termsText(r) {
 - Easy minutes in Strength & Control stop earning after ${lim} a day. That is one limit for the whole day, not one for each workout. Moderate and hard minutes don't use it up.
 - At most ${wd / 60} hours a day count on Weekdays, and ${we / 60} hours on Saturdays and Sundays. If you go over, your best minutes are the ones that count.
 - The zones are your own. They come from your resting and maximum heart rate, not from your watch's settings.
-- A workout you log yourself needs a screenshot. Everyone can see it.
+- A workout you log yourself needs a screenshot of its heart rate chart. Everyone can see it.
 - Everything must be finished and on the Site before ${close}.
 - Most Points wins.
 - [short] This article, and the "In short" line at the top of each article below, are here to help. They leave things out. The numbered clauses are the actual rules, and they win if the two ever seem to differ.
@@ -72,7 +73,7 @@ export function termsText(r) {
 - "Synced Workout" means a Workout that reaches the Site as data from a device or app, by any route other than a Manual Entry.
 - "Manual Entry" means a Workout added by filling in the form on the Log page, whether the numbers came from an AI, a screenshot, or a Participant's own reading.
 - "Zone 2" and "Zone 3+" have the meanings given in {{zones}}. The Site also calls Zone 2 "Moderate" and Zone 3+ "Hard". They are the same thing. "Zone 3+" includes every intensity above Zone 3. There is no bonus for Zone 4, Zone 5, or seeing stars.
-- "Easy Minutes" means minutes below Zone 2.
+- "Easy Minutes" means minutes with heart rate recorded, below Zone 2.
 - "Zone Minutes" means minutes in Zone 2 or Zone 3+.
 - "Strength & Control" means the activities listed in {{control}}: ${control}.
 - "Easy Limit" means the ${lim} Easy Minutes a day that can earn Points in Strength & Control, under {{easylimit}}.
@@ -147,14 +148,14 @@ export function termsText(r) {
   * sleep, including vigorous dreams;
   * intimate activity of any kind, regardless of duration or effort. Nobody wants to audit the screenshot; and
   * leaving a workout running through ordinary daily life to collect stray minutes.
-- [breaks] A recording may include ordinary short breaks such as traffic lights, water, a chairlift, or waiting for a friend. Heart rate decides what those minutes are worth. In Strength & Control, {{rest}} applies too. A recording that is mostly not exercise is not a Workout.
+- [breaks] A recording may include ordinary short breaks such as traffic lights, water, a chairlift, or waiting for a friend. Heart rate decides what those minutes are worth, and {{rest}} covers rest in Strength & Control. A recording that is mostly not exercise is not a Workout.
 - A device must be worn by the Participant during the Participant's own effort. Putting it on another person, an animal, a metronome or a drill is cheating, however funny.
 - A warm-up and cooldown are part of the Workout. They score like any other minute.
 
 # Recording
-> Record on your Apple Watch or Garmin. No heart rate means no Points, except for easy minutes in Strength & Control.
+> Record on your Apple Watch or Garmin. No heart rate means no Points, whatever the activity.
 - Workouts must be recorded on the Participant's Apple Watch or Garmin, as required by {{watch}}. A chest strap or arm band of any brand is allowed if it is paired to that Apple Watch or Garmin. Workouts recorded only on another device do not count.
-- [nohr] Outside Strength & Control, no heart rate means no Points. In Strength & Control, minutes with no heart rate count as Easy Minutes. Pace, distance, power, calories, step count, perceived effort, how hard it felt, whether the Participant could hold a conversation, sweat and witnesses are not substitutes. Neither is an estimate based on a similar Workout.
+- [nohr] No heart rate means no Points, in every activity, including Strength & Control. Pace, distance, power, calories, step count, perceived effort, how hard it felt, whether the Participant could hold a conversation, sweat and witnesses are not substitutes. Neither is an estimate based on a similar Workout.
 - If a device dies or loses signal partway, the part it recorded counts. The missing part does not, unless another device recorded it. This is sad, and it is also the rule.
 - A Participant who forgets to start a workout may use heart rate their device recorded in the background, as a Manual Entry with a screenshot showing the readings for that time.
 - A Participant who forgets to stop a workout must not benefit. If the extra time earned Points, the Participant must ask the Organizer to Void the Workout and may add the real portion as a Manual Entry.
@@ -166,9 +167,9 @@ export function termsText(r) {
 # How minutes are scored
 > Each minute gets your average heart rate for that minute, which makes it easy, moderate or hard. Add up the minutes and that is your score.
 - A Synced Workout is scored by clock minutes. For each one, the Site averages all heart rate readings that fall inside the Workout, rounds that average to a whole beat, and gives the minute to the matching zone.
-- A minute with at least one valid reading is scored on that reading or readings. A minute with none, such as during a pause, counts for nothing, except in Strength & Control, where it is an Easy Minute. Readings below 30 or above 240 beats a minute are ignored.
+- A minute with at least one valid reading is scored on that reading or readings. A minute with none, such as during a pause, counts for nothing in any activity. Readings below 30 or above 240 beats a minute are ignored.
 - The first and last minutes of a Workout count only for the seconds that were part of it.
-- [round] Each Workout is rounded to whole minutes: Zone 3+ to the nearest minute, then Zone Minutes in total to the nearest minute, with Zone 2 taking the difference. In Strength & Control, Easy Minutes are whatever is left of the Workout's length, also in whole minutes. No other rounding is applied, and nobody is owed the leftover seconds.
+- [round] Each Workout is rounded to whole minutes: Zone 3+ to the nearest minute, then Zone Minutes in total to the nearest minute, with Zone 2 taking the difference. Easy Minutes are the rest of the minutes that have heart rate, also in whole minutes. No other rounding is applied, and nobody is owed the leftover seconds.
 - [rates] What each minute earns:
   * Zone 3+ (Hard): ${pts(z3)}, in any activity;
   * Zone 2 (Moderate): ${pts(z2)}, in any activity;
@@ -197,9 +198,8 @@ ${others.map(([g, list], i) => `  * ${g}: ${and(list.map(name))}${i === others.l
   * Easy Minutes that count do use up the Daily Cap; and
   * unused Easy Minutes do not carry over to another day.
 - For example, 40 easy minutes of lifting and 40 easy minutes of yoga on the same day earn ${Math.min(80, lim) * ez} Points, not ${80 * ez}. If 10 more minutes of that yoga had been hard, they would add ${10 * z3} on top.
-- [rest] Time runs from the start to the end of the recording. Normal rest between sets, and pauses, are included as Easy Minutes. Travel, changing, long conversations and guarding a bench are not, and must not be recorded.
-- Strength & Control does not need heart rate data to earn its Easy Minutes. If a watch loses the heart rate partway, the missing minutes are Easy Minutes. To earn the Zone 2 or Zone 3+ rate, the heart rate must have been recorded.
-- It still needs a recording or, for a Manual Entry, evidence of when and how long under {{evidence}}.
+- [rest] Time runs from the start to the end of the recording. Normal rest between sets is included, and counts for whatever zone it is in. A pause records no heart rate, so it earns nothing. Travel, changing, long conversations and guarding a bench are not part of the Workout, and must not be recorded.
+- Strength & Control needs heart rate like everything else, even though its Easy Minutes earn Points. If a watch loses the heart rate partway, the missing minutes earn nothing, under {{nohr}}.
 - [hybrid] For sessions that are partly Strength & Control and partly something else:
   * if they were recorded separately, each is scored as what it was;
   * if they were recorded together, the whole recording is whichever took up more of the time;
@@ -226,25 +226,24 @@ ${others.map(([g, list], i) => `  * ${g}: ${and(list.map(name))}${i === others.l
 > The same workout only counts once, even if it arrives twice.
 - [dupes] The same session counts once, however many times or ways it arrives. Two Workouts are treated as the same session if they overlap by more than half the length of the shorter one.
 - When that happens, the Site keeps one copy, in this order of preference:
-  * a Synced Workout that has heart rate and scores Points over any other copy;
-  * then, the copy that scores more; and
-  * if they score the same, a Synced Workout over a Manual Entry.
+  * a Synced Workout that scores Points over a Manual Entry; and
+  * then, the copy that scores more.
 - Overlaps of half or less both count automatically. If that means the same minutes scored twice, the Participant must tell the Organizer, who may Void one of them.
 - Sending the same Synced Workout again updates it and does not add a second one.
 - A Participant should connect only one source to RunGap. Connecting several creates duplicates, and any mess that results is the Participant's to report.
 - Doing two things at once is one Workout. A person cannot earn Points for cycling and rowing at the same time.
 
 # Manual Entries
-> Logging it yourself is fine and scores the same. Attach a screenshot and check the numbers, because they are yours.
+> Logging it yourself is fine and scores the same. Attach a screenshot of the heart rate chart and check the numbers, because they are yours.
 - Manual Entries are equal to Synced Workouts for scoring. They are marked "Manual" everywhere because they rest on trust.
 - The Participant is responsible for the numbers, even if an AI read them. "The AI said so" is an explanation, not a defense. The Participant must compare the numbers with the screenshot before adding them.
 - Zone Minutes must be worked out from a heart rate chart or readings, using the Participant's own zones on the Site. Zone totals from a watch or app may be used only if their ranges match those zones exactly.
-- [evidence] A Participant must keep evidence for each Manual Entry until the results are final. Good evidence is a screenshot showing the heart rate chart with readable axes, the date, the start time and the length. For Strength & Control with no Zone 2 or Zone 3+ minutes claimed, the date, the start time and the length are enough. Claiming any needs the heart rate chart.
-- A screenshot must be attached when adding a Manual Entry, including for Strength & Control. The Site does not accept one without it. A screenshot that is unreadable, or does not show the Workout, is not evidence, and {{noevidence}} applies.
+- [evidence] A Participant must keep evidence for each Manual Entry until the results are final. Good evidence is a screenshot showing the heart rate chart with readable axes, the date, the start time and the length. This applies to Strength & Control too, even if every minute was easy.
+- A screenshot must be attached when adding a Manual Entry, including for Strength & Control. The Site does not accept one without it. A screenshot that is unreadable, or does not show the Workout's heart rate, is not evidence, and {{noevidence}} applies.
 - The Site shows how each Manual Entry was made, what was changed in any AI-read numbers, when it was added, and any screenshot. Editing is not suspicious in itself. Fixing a misreading is encouraged.
 - A Manual Entry cannot be edited after it is added. The Participant may remove it and add a new one, unless it has been Voided.
 - [tolerance] Reading a chart is imprecise. A Manual Entry stands if its Zone 2 and Zone 3+ minutes are each within 5 minutes or 10% of what the evidence shows, whichever is more. Consistently landing at the generous end of that range is not imprecision.
-- If a Workout first added manually later syncs, the Synced Workout takes over under {{dupes}}, even if it scores less, as long as it has heart rate and scores Points.
+- If a Workout first added manually later syncs, the Synced Workout takes over under {{dupes}}, even if it scores less, as long as it scores Points.
 
 # Activity types
 > Pick what you actually did. It matters because Strength & Control scores easy minutes and nothing else does.
@@ -380,11 +379,12 @@ ${r.wagerWeeks.map(([a, b], i) => `  * Week ${i + 1}: from 12:00 AM on ${long(a)
 - Participants may not probe, overload, scrape or attack the Site, or try to open anyone else's private page.
 
 # Privacy
-> Everyone who joined can see your workouts, zones and screenshots. Nobody outside can. Your location is never stored.
+> Everyone who joined can see your workouts, zones and screenshots. Nobody outside can. Your location is never stored. Workouts may be kept to plan next year.
 - The Site stores each Participant's name, maximum and resting heart rate, acceptance of these Terms, and, for each Workout, its type, title, time, length and the number of seconds spent at each heart rate. It also stores wagers, reactions to Workouts and who left them, any profile photo and goal, any screenshots attached, and a short log of recent RunGap uploads for fixing problems.
 - The Site does not store location, routes or a minute-by-minute heart rate trace. Files sent by RunGap or uploaded may contain a route. The Site ignores it and does not keep the file.
 - Every Participant can see everyone's names, profile photos, goals, zone cutoffs, Workouts and their times, reactions and who left them, and attached screenshots, including test Workouts. People who have not joined cannot. Participants should crop screenshots accordingly.
 - The Organizer can also see maximum and resting heart rates, Workout titles and each Participant's personal link, which is kept so it can be sent again if lost, and can download all Workouts as a backup.
+- [keep] After the Challenge, the Organizer may keep Workouts and their heart rate data, to work out fairer rules for next year. Anyone may ask for theirs to be deleted instead.
 - Participants should not share others' information from the Site outside the group without asking.
 - A screenshot pasted into an AI app is handled under that app's own terms. Nobody is required to use one.
 - A Participant may ask to have their data removed at any time. Doing so during the Challenge ends their participation.
