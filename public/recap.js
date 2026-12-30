@@ -65,7 +65,7 @@ async function paint(x, title) {
   const tiles = async (all) => { for (let i = 0; i < all.length; i++) {
     const a = all[i], bx = M + (i % 2) * (half + 24), h = 232;
     box(bx, y, half, h);
-    if (ICONS[a.key]) g.drawImage(await icon(a.key, a.key === "streak" ? C.hot : C.light), bx + 30, y + 30, 40, 40); else text(EMOJI[a.key], bx + 28, y + 62, 34); text(a.title, bx + 84, y + 60, 29, { weight: 550, color: C.dim, width: half - 110 });
+    if (ICONS[a.key]) g.drawImage(await icon(a.key, C.light), bx + 30, y + 30, 40, 40); else text(EMOJI[a.key], bx + 28, y + 62, 34); text(a.title, bx + 84, y + 60, 29, { weight: 550, color: C.dim, width: half - 110 });
     const after = faces(a.who, bx + 30, y + 118, 60) + 20;
     text(crowd(a.who), after, y + 131, 38, { weight: 700, width: bx + half - 24 - after }); text(a.text, bx + 30, y + 196, 30, { width: half - 54 });
     if (i % 2 || i === all.length - 1) y += h + 24;
