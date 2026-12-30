@@ -1,5 +1,5 @@
-// Works out a week's recap from the same days the leaderboard shows. Only ever good news: nobody is called
-// out for a quiet week, and everyone who worked out gets a mention.
+// Works out a week's recap from the same days the leaderboard shows. Nobody is called out for a quiet
+// week, and everyone who worked out gets a mention. The one exception to good news is the caps, which are the group's doing.
 import { dateRange, daysBetween, fmt, niceDate, plural } from "./common.js";
 
 const add = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -78,8 +78,35 @@ function goals(players, all, index, skip) {
   return pick;
 }
 
+/**
+ * Who gave and got the most fires and caps, on workouts from this week. Reacting to your own doesn't count.
+ * Skipped when nobody did, or when more than three people are level.
+ */
+function reactionAwards(players, me, workouts) {
+  const got = { fire: {}, cap: {} }, gave = { fire: {}, cap: {} }, viewer = players.find((p) => p.id === me)?.name;
+  for (const x of workouts) for (const kind of ["fire", "cap"]) {
+    const r = x.reactions?.[kind];
+    if (!r) continue;
+    // The feed leaves whoever is asking out of the names, and says mine instead
+    for (const name of [...r.names, ...(r.mine && viewer ? [viewer] : [])]) if (name !== x.name) {
+      got[kind][x.name] = (got[kind][x.name] || 0) + 1;
+      gave[kind][name] = (gave[kind][name] || 0) + 1;
+    }
+  }
+  const most = (key, title, counts, text) => {
+    const n = Math.max(0, ...players.map((p) => counts[p.name] || 0)), who = players.filter((p) => counts[p.name] === n);
+    return n && who.length <= 3 ? { key, title, who, text: text(n) } : null;
+  };
+  return [
+    most("celebrity", "Biggest celebrity", got.fire, (n) => `Got ${plural(n, "fire")}`),
+    most("cheerleader", "Biggest cheerleader", gave.fire, (n) => `Gave ${plural(n, "fire")}`),
+    most("cheater", "Biggest cheater", got.cap, (n) => `Got ${plural(n, "cap")}`),
+    most("narc", "Biggest narc", gave.cap, (n) => `Gave ${plural(n, "cap")}`),
+  ].filter(Boolean);
+}
+
 /** workouts: everyone's, from the feed, for this week. skip: how many times they asked for different goals. */
-export function recap({ players, rules: r }, workouts, index, skip = 0) {
+export function recap({ players, rules: r, me }, workouts, index, skip = 0) {
   const all = weeks(r), { name, start, end } = all[index], dates = dateRange(start, end);
   const prevWeek = all[index - 1], earlier = prevWeek && dateRange(r.start, prevWeek.end), prevDates = prevWeek && dateRange(prevWeek.start, prevWeek.end);
   const T = new Map(players.map((p) => [p.id, { w: tally(p, dates), prev: prevDates && tally(p, prevDates), before: earlier && tally(p, earlier), streak: streak(p, start, end, r.start) }]));
@@ -114,6 +141,7 @@ export function recap({ players, rules: r }, workouts, index, skip = 0) {
     name, start, end, span: index || all[0].name.startsWith("Week") ? "week" : "weekend", first: !index, soFar: r.today <= end && Date.now() < Date.parse(r.closesAt), last: index === all.length - 1,
     range: `${niceDate(start, { month: "long", day: "numeric" })} to ${niceDate(end, { day: "numeric" })}`,
     winners, week, overall, highlights, leveling,
+    awards: reactionAwards(players, me, workouts.filter((x) => x.date >= start && x.date <= end)),
     goals: goals(players, all, index, skip).map((p) => ({ id: p.id, name: p.name, photo: p.photo, goal: p.goal, text: `This ${index || all[0].name.startsWith("Week") ? "week" : "weekend"}: ${plural(w(p).active, "active day")}, ${hours(w(p).minutes)}, ${plural(w(p).points, "point")}` })),
     moreGoals: players.filter((p) => p.goal && w(p).points > 0).length > 2,
     group: { people: week.length, workouts: sum(players, (p) => w(p).workouts), minutes: sum(players, (p) => w(p).minutes), points: sum(week, (x) => x.points) },
@@ -121,13 +149,14 @@ export function recap({ players, rules: r }, workouts, index, skip = 0) {
 }
 
 export const together = (g) => `${plural(g.people, "person").replace("persons", "people")}, ${plural(g.workouts, "workout")}, ${hours(g.minutes)} of work`;
-const EMOJI = { bestday: "💥", streak: "🔥", hard: "⚡", time: "⏱️", variety: "🎨", lifting: "🏋️" };
+export const EMOJI = { celebrity: "🌟", cheerleader: "📣", cheater: "🧢", narc: "🚨", bestday: "💥", streak: "🔥", hard: "⚡", time: "⏱️", variety: "🎨", lifting: "🏋️" };
 /** The same thing as a message. */
 export function asText(x, title) {
   const row = (l) => l.map((p) => `${p.place}. ${p.name} ${fmt(p.points)}`).join("\n");
   return [
     `${title}: ${x.name} recap${x.soFar ? " so far" : ""}\n${x.range}. ${together(x.group)}.`,
     x.winners.length && `👑 ${list(x.winners.map((p) => p.name))} ${x.soFar ? "leading" : "won"} the ${x.span} with ${fmt(x.winners[0].points)} points\n${x.highlights.map((h) => `${EMOJI[h.key]} ${h.title}: ${crowd(h.who)}. ${h.text}`).join("\n")}`,
+    x.awards.length && `The group has spoken\n${x.awards.map((h) => `${EMOJI[h.key]} ${h.title}: ${crowd(h.who)}. ${h.text}`).join("\n")}`,
     x.goals.length && `🎯 Goal check\n${x.goals.map((g) => `${g.name}: “${g.goal}” ${g.text}`).join("\n")}`,
     x.leveling.length && `📈 Leveling up\n${x.leveling.map((p) => `${p.name}: ${p.text}`).join("\n")}`,
     x.week.length && `This ${x.span}\n${row(x.week)}`,

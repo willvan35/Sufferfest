@@ -53,3 +53,19 @@ test("goals go to people outside the top three first", () => {
   const b = make([1, 2, 3, 4, 5].map((i) => who(i, "P" + i, { "05": 100 - i }, "Goal")));
   assert.deepEqual(recap(b, [], 1).goals.map((g) => g.name).sort(), ["P4", "P5"]);
 });
+test("fires and caps, given and received, on this week's workouts only", () => {
+  const b = { ...make([1, 2, 3, 4].map((i) => who(i, ["Ann", "Bo", "Cy", "Di"][i - 1], { "05": 10 * i }))), me: 4 };
+  const x = (name, d, fire, cap = {}) => ({ ...w(name, d, 10), reactions: { fire: { mine: false, names: [], ...fire }, cap: { mine: false, names: [], ...cap } } });
+  const r = recap(b, [x("Ann", "05", { mine: true, names: ["Bo", "Cy", "Ann"] }), x("Bo", "06", { mine: true }, { names: ["Cy"] }), x("Bo", "07", {}, { names: ["Cy", "Ann"] }),
+    x("Cy", "03", { names: ["Bo", "Ann"], mine: true }, { names: ["Bo", "Ann"], mine: true })], 1);
+  assert.deepEqual(r.awards.map((a) => [a.title, a.who.map((p) => p.name).join(), a.text]), [
+    ["Biggest celebrity", "Ann", "Got 3 fires"], // her own doesn't count
+    ["Biggest cheerleader", "Di", "Gave 2 fires"], // Di is the one looking
+    ["Biggest cheater", "Bo", "Got 3 caps"], ["Biggest narc", "Cy", "Gave 2 caps"]]);
+  assert.match(asText(r, "S"), /The group has spoken\n🌟 Biggest celebrity: Ann. Got 3 fires/);
+});
+test("no reactions, no awards, and a tie of more than three is nobody", () => {
+  const b = make([1, 2, 3, 4, 5].map((i) => who(i, "P" + i, { "05": i }))), one = (i, by) => ({ ...w("P" + i, "05", 5), reactions: { fire: { mine: false, names: [by] } } });
+  assert.deepEqual(recap(b, [w("P1", "05", 5)], 1).awards, []);
+  assert.deepEqual(recap(b, [1, 2, 3, 4].map((i) => one(i, "P5")), 1).awards.map((a) => a.title), ["Biggest cheerleader"]);
+});

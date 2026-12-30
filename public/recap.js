@@ -1,6 +1,6 @@
 import { $, api, copy, el, fmt, say, squareSrc } from "./common.js";
 import { ICONS } from "./badges.js";
-import { asText, crowd, list, recap, together, weeks } from "./recap-data.js";
+import { EMOJI, asText, crowd, list, recap, together, weeks } from "./recap-data.js";
 
 let board, index = null, skip = 0, file = null, drawing = 0;
 const W = 1080, M = 64, C = { bg: "#080a0f", raise: "#12161e", raise2: "#1f2633", line: "#232a36", text: "#f1f5fb", dim: "#99a4b5", hot: "#2e86ff", light: "#8fc4ff" };
@@ -23,7 +23,7 @@ async function workoutsOf({ start, end }) {
 
 async function paint(x, title) {
   await Promise.all([400, 500, 600, 700, 800].map((w) => document.fonts.load(font(40, w))));
-  const people = [...x.week, ...x.overall, ...x.goals], pics = new Map();
+  const people = [...x.week, ...x.overall, ...x.goals, ...x.awards.flatMap((a) => a.who)], pics = new Map();
   await Promise.all(people.filter((p) => p.photo && !pics.has(p.id) && pics.set(p.id, null)).map(async (p) => pics.set(p.id, await squareSrc(p.photo).then(load, () => null))));
   const c = el("canvas", { width: W, height: 6000 }), g = c.getContext("2d");
   g.fillStyle = C.bg; g.fillRect(0, 0, W, 6000); g.textBaseline = "alphabetic";
@@ -62,14 +62,16 @@ async function paint(x, title) {
     y += h + 24;
   }
   const half = (W - 2 * M - 24) / 2;
-  for (let i = 0; i < x.highlights.length; i++) {
-    const a = x.highlights[i], bx = M + (i % 2) * (half + 24), h = 232;
+  const tiles = async (all) => { for (let i = 0; i < all.length; i++) {
+    const a = all[i], bx = M + (i % 2) * (half + 24), h = 232;
     box(bx, y, half, h);
-    g.drawImage(await icon(a.key, a.key === "streak" ? C.hot : C.light), bx + 30, y + 30, 40, 40); text(a.title, bx + 84, y + 60, 29, { weight: 550, color: C.dim, width: half - 110 });
+    if (ICONS[a.key]) g.drawImage(await icon(a.key, a.key === "streak" ? C.hot : C.light), bx + 30, y + 30, 40, 40); else text(EMOJI[a.key], bx + 28, y + 62, 34); text(a.title, bx + 84, y + 60, 29, { weight: 550, color: C.dim, width: half - 110 });
     const after = faces(a.who, bx + 30, y + 118, 60) + 20;
     text(crowd(a.who), after, y + 131, 38, { weight: 700, width: bx + half - 24 - after }); text(a.text, bx + 30, y + 196, 30, { width: half - 54 });
-    if (i % 2 || i === x.highlights.length - 1) y += h + 24;
-  }
+    if (i % 2 || i === all.length - 1) y += h + 24;
+  } };
+  await tiles(x.highlights);
+  if (x.awards.length) { heading("The group has spoken"); await tiles(x.awards); }
   if (x.goals.length) {
     heading("Goal check");
     for (const p of x.goals) {

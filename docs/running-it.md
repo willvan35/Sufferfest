@@ -57,7 +57,7 @@ Two people can wager each other any number of tokens on `/wagers`: head to head,
 
 ## Weekly recap
 
-`/recap` writes itself from the scores: a picture to share and a text version to edit. It has the winner, the biggest effort and longest streak, two people's goals, something good about everyone else who worked out, and both rankings. It works for the opening weekend and each wager week. The logic is in `public/recap-data.js`.
+`/recap` writes itself from the scores: a picture to share and a text version to edit. It has the winner, the biggest effort and longest streak, who gave and got the most fires and caps, two people's goals, something good about everyone else who worked out, and both rankings. It works for the opening weekend and each wager week. The logic is in `public/recap-data.js`.
 
 ## Settling disputes
 
