@@ -101,9 +101,9 @@ function partsOf(players) {
     .filter((k) => k.all).sort((a, b) => b.all - a.all).map((k, i) => ({ ...k, color: COLORS[i] ?? REST }));
 }
 
-/** Each person's total, split by zone or by activity. Either way the parts add up to their points on the leaderboard. */
+/** Each person's total, split by zone or by activity. Either way the parts add up to their points on the leaderboard, once any cap penalties come off the zones. */
 function drawMix(players) {
-  const box = $("#mix"), me = highlight(players), max = players[0].total, parts = partsOf(players), zones = split === "zones";
+  const box = $("#mix"), me = highlight(players), max = players[0].total, parts = partsOf(players), zones = split === "zones", docked = players.some((p) => p.penalty);
   const dot = (color) => { const i = el("i"); i.style.background = color; return i; };
   const tip = el("div", { class: "tip zones", hidden: true });
   const named = parts.filter((k) => k.color !== REST), rest = parts.length - named.length;
@@ -115,7 +115,8 @@ function drawMix(players) {
     const row = el("div", { class: p === me ? "mix on" : "mix" }, el("div", {}, el("span", {}, p.name), el("span", { class: "num" }, fmt(p.total))), bar);
     const show = () => {
       tip.replaceChildren(p.name, ...has.toSorted((a, b) => (zones ? 0 : b.points - a.points)).map((k) => el("div", {}, el("span", {}, dot(k.color), k.name),
-        el("span", { class: "num" }, zones && k.sum(p), el("b", {}, fmt(k.points))))));
+        el("span", { class: "num" }, zones && k.sum(p), el("b", {}, fmt(k.points))))),
+        ...(zones && p.penalty ? [el("div", {}, el("span", {}, "🧢 Cap penalties"), el("span", { class: "num" }, el("b", {}, `−${fmt(p.penalty)}`)))] : []));
       tip.hidden = false;
       tip.style.left = Math.max(0, (box.clientWidth - tip.offsetWidth) / 2) + "px";
       tip.style.top = row.offsetTop + row.offsetHeight + "px";
@@ -126,7 +127,7 @@ function drawMix(players) {
   // Zones fit side by side. There can be too many activities for that, so each gets a row.
   const table = (heads, body) => el("table", {}, el("thead", {}, el("tr", {}, heads.map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, body));
   $("#mixtable").replaceChildren(zones
-    ? table(["Player", "Hard", "Moderate", "Easy"], players.map((p) => el("tr", {}, el("td", {}, p.name), parts.map((k) => el("td", {}, fmt(k.of(p)))))))
+    ? table(["Player", "Hard", "Moderate", "Easy", ...(docked ? ["Penalties"] : [])], players.map((p) => el("tr", {}, el("td", {}, p.name), parts.map((k) => el("td", {}, fmt(k.of(p)))), docked && el("td", {}, p.penalty ? `−${fmt(p.penalty)}` : "0"))))
     : table(["Player", "Activity", "Points"], rows.flatMap(({ p, has }) => has.map((k, i) => el("tr", {}, el("td", {}, i ? el("span", { class: "sr" }, p.name) : p.name), el("td", {}, k.name), el("td", {}, fmt(k.points)))))));
 }
 

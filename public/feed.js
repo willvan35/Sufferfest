@@ -1,4 +1,4 @@
-import { $, api, copyOf, keepCopy, daysBetween, el, kindOptions, niceDate, shortName, workoutItem } from "./common.js";
+import { $, api, capsNeeded, copyOf, keepCopy, daysBetween, el, kindOptions, niceDate, shortName, workoutItem } from "./common.js";
 
 let pages = 1, busy = false, preOpen = null, mine = new URLSearchParams(location.search).has("mine");
 function heading(date, today) {
@@ -31,7 +31,7 @@ const nameTag = (name) => { const short = shortName(name, everyone); return el("
  * picker is inside the open one: a button for each, and who left them. The organizer isn't a player, so gets no buttons.
  */
 function reactions(w, rules, me) {
-  const tally = el("span", { class: "tally" }), who = el("p", { class: "quiet" });
+  const tally = el("span", { class: "tally" }), who = el("p", { class: "quiet" }), caps = el("p", { class: "quiet caps" });
   const all = Object.entries(rules.reactions).map(([kind, [emoji, label]]) => {
     const r = { emoji, label, mine: false, names: [], ...w.reactions[kind] };
     r.saved = r.mine;
@@ -40,7 +40,7 @@ function reactions(w, rules, me) {
       const on = (r.mine = !r.mine);
       taps++; draw();
       saving = saving.then(() => api("react", { method: "POST", body: { owner: w.owner, id: w.id, kind, on } }))
-        .then(() => { r.saved = on; }, (e) => { r.mine = r.saved; draw(); alert(e.message); });
+        .then(() => { r.saved = on; if (kind === "cap") load(); /* the points may have changed */ }, (e) => { r.mine = r.saved; draw(); alert(e.message); });
     } }, emoji);
     return r;
   });
@@ -50,9 +50,12 @@ function reactions(w, rules, me) {
     tally.replaceChildren(...some.map((r) => el("span", { "aria-label": `${r.label}, ${r.count()}` }, el("span", { "aria-hidden": "true" }, r.emoji), String(r.count()))));
     who.replaceChildren(...some.map((r) => el("span", {}, `${r.emoji} `, [...(r.mine ? ["You"] : []), ...r.names.map(nameTag)].flatMap((n, j) => (j ? [", ", n] : [n])))));
     tally.hidden = who.hidden = !some.length;
+    const cap = all.find((r) => r.emoji === "🧢"), need = capsNeeded(everyone.length, rules), dock = Math.round(rules.penalty.dock * 100) + "%";
+    const got = cap ? cap.names.filter((n) => n !== w.name).length + (cap.mine && !w.mine) : 0; // your own doesn't count
+    caps.textContent = w.voided || everyone.length <= need ? "" : w.docked ? `${got} of ${need} caps. Docked ${dock}.` : `${got} of ${need} caps. At ${need}, it’s docked ${dock}.`;
   }
   draw();
-  return { tally, picker: (me != null || !who.hidden) && el("div", { class: "reacts" }, me != null && el("div", { role: "group", "aria-label": "React" }, all.map((r) => r.button)), who) };
+  return { tally, picker: (me != null || !who.hidden) && el("div", { class: "reacts" }, me != null && el("div", { role: "group", "aria-label": "React" }, all.map((r) => r.button)), who, caps) };
 }
 async function load() {
   if (busy) return;

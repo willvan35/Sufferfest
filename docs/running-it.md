@@ -61,6 +61,8 @@ Two people can wager each other any number of tokens on `/wagers`: head to head,
 
 ## Settling disputes
 
+If two-thirds of the other players cap a workout, and at least 3 of them, it is docked 50% until enough caps come off. Change this with `penalty` in `src/rules.js`. Caps lock at `closesAt`.
+
 Scroll the feed to see every workout. Manual ones show whether AI read them, how confident it was, exactly what was changed afterward ("hard minutes 45 → 47"), when they were added, and the screenshot. If someone corrects an activity type, the original stays visible. From `/admin` you can void any workout with a reason everyone sees, and undo it. The same page downloads every workout as a CSV, worth doing weekly as a backup.
 
 ## What is stored

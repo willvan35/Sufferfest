@@ -28,6 +28,8 @@ export function dateRange(a, b) {
 /** Plain words first, the exact zone in parentheses. */
 export const EASY = "Easy (below zone\u00a02)", MODERATE = "Moderate (zone\u00a02)", HARD = "Hard (zone\u00a03+)";
 export const zoneText = (z2, z3) => `${MODERATE}: ${z2} to ${z3 - 1} bpm. ${HARD}: ${z3}+ bpm.`;
+/** How many caps dock a workout, the same sum as capsNeeded in src/scoring.js. */
+export const capsNeeded = (players, r) => Math.max(r.penalty.minimum, Math.ceil((players - 1) * r.penalty.share - 1e-9));
 /** The activity menu, under headings, so it's plain which ones are Strength & Control. */
 export const kindOptions = (r, picked) => r.groups.map(([name, list]) =>
   el("optgroup", { label: name }, list.map((k) => el("option", { value: k, selected: k === picked }, r.kinds[k]))));
@@ -157,6 +159,7 @@ function math(w, r) {
   line(`${MODERATE}, ${w.zones.zone2} to ${w.zones.zone3 - 1} bpm`, w.count2, w.z2, p.zone2);
   if (w.easy > 0) w.control ? line(EASY, w.countEasy, w.easy, p.easy) : line(EASY, w.easy, w.easy, 0);
   if (w.silent > 0) line("Paused or no heart rate", w.silent, w.silent, 0);
+  if (w.docked) lines.push(el("tr", { class: "bad" }, el("td", {}, "🧢 Cap penalty"), el("td", {}, `−${Math.round(r.penalty.dock * 100)}%`), el("td", {}, `−${fmt(w.penalty)}`)));
   const lost = w.z2 + w.z3 - w.count2 - w.count3, lostEasy = w.control ? w.easy - w.countEasy : 0;
   const cap = `${capFor(w.date, r) / 60}-hour daily cap`, limit = `${r.easyMinutes}-minute daily limit for easy minutes`;
   if (lost) why.push(`${lost} min over the ${cap}.`);
@@ -174,6 +177,7 @@ export function workoutItem(w, r, { who, extra, test, reacts } = {}) {
   const flags = [
     w.voided && `Voided: ${w.voided}`,
     w.duplicate && "Duplicate",
+    w.docked && !w.voided && !w.duplicate && `🧢 Penalty: capped by the group, −${plural(w.penalty, "point")}`,
     w.noHeartRate && "No heart rate",
     !w.counted && !test && (w.date < r.start ? "Pre-period" : "After the end"),
   ].filter(Boolean);

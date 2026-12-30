@@ -32,7 +32,7 @@ After a one-time setup, workouts sync in the background. No sync? Take a screens
 
 ### A feed that shows the math
 
-Every workout, with the exact minutes behind the points. Friends can react with 🔥, 💀 or 🧢 (for when they don't believe you).
+Every workout, with the exact minutes behind the points. Friends can react with 🔥, 💀 or 🧢 (for when they don't believe you). If two-thirds of the group caps a workout, it loses half its points.
 
 <p align="center">
   <img src="docs/images/log.webp" alt="Log page, with steps for adding a workout from a screenshot" width="300">
@@ -88,7 +88,7 @@ flowchart TB
 | Back end | One Cloudflare Worker, with no runtime dependencies |
 | Database | Cloudflare D1 (SQLite) |
 | Charts and recap picture | Hand-drawn SVG and canvas |
-| Tests | 147, on Node's built-in test runner with an in-memory SQLite database |
+| Tests | 149, on Node's built-in test runner with an in-memory SQLite database |
 | Deploys | Every push to `main` goes live |
 
 ### From heartbeat to points

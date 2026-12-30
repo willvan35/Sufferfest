@@ -4,7 +4,7 @@
 //
 // Format: "# Heading" starts an article, "> " is its plain summary, "- " a clause, "  * " a sub-clause.
 // "[name]" at the start of a clause labels it and {{name}} anywhere refers to its number.
-import { closeTime, dateRange, isWeekend, niceDate } from "./common.js";
+import { capsNeeded, closeTime, dateRange, isWeekend, niceDate } from "./common.js";
 import { EXAMPLES, workOut } from "./examples.js";
 
 const long = (d) => niceDate(d, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
@@ -26,6 +26,7 @@ export function termsText(r) {
   const days = dateRange(r.start, r.end), ends = days.filter((d) => isWeekend(d, r)).length, week = days.length - ends;
   const wd = r.capMinutes.weekday, we = r.capMinutes.weekend, z2 = r.pointsPerMinute.zone2, z3 = r.pointsPerMinute.zone3, ez = r.pointsPerMinute.easy, lim = r.easyMinutes;
   const name = (k) => r.kinds[k], control = and(r.strengthControl.map((k) => (k === "pilates" ? name(k) : name(k).toLowerCase())));
+  const dock = pct(r.penalty.dock), share = r.penalty.share === 2 / 3 ? "two-thirds" : pct(r.penalty.share);
   const others = r.groups.filter(([, list]) => list !== r.strengthControl && !r.strengthControl.includes(list[0]));
   const best = (week * wd + ends * we) * z3;
   const extra = r.extraWeekendDays.length
@@ -49,6 +50,7 @@ export function termsText(r) {
 - At most ${wd / 60} hours a day count on Weekdays, and ${we / 60} hours on Saturdays and Sundays. If you go over, your best minutes are the ones that count.
 - The zones are your own. They come from your resting and maximum heart rate, not from your watch's settings.
 - A workout you log yourself needs a screenshot of its heart rate chart. Everyone can see it.
+- If ${share} of everyone else puts a cap 🧢 on a workout, it loses ${dock} of its Points.
 - Everything must be finished and on the Site before ${close}.
 - Most Points wins.
 - [short] This article, and the "In short" line at the top of each article below, are here to help. They leave things out. The numbered clauses are the actual rules, and they win if the two ever seem to differ.
@@ -226,7 +228,8 @@ ${others.map(([g, list], i) => `  * ${g}: ${and(list.map(name))}${i === others.l
 > The same workout only counts once, even if it arrives twice.
 - [dupes] The same session counts once, however many times or ways it arrives. Two Workouts are treated as the same session if they overlap by more than half the length of the shorter one.
 - When that happens, the Site keeps one copy, in this order of preference:
-  * a Synced Workout that scores Points over a Manual Entry; and
+  * a Synced Workout that scores Points over a Manual Entry;
+  * then, a copy with a Cap Penalty over one without; and
   * then, the copy that scores more.
 - Overlaps of half or less both count automatically. If that means the same minutes scored twice, the Participant must tell the Organizer, who may Void one of them.
 - Sending the same Synced Workout again updates it and does not add a second one.
@@ -241,9 +244,28 @@ ${others.map(([g, list], i) => `  * ${g}: ${and(list.map(name))}${i === others.l
 - [evidence] A Participant must keep evidence for each Manual Entry until the results are final. Good evidence is a screenshot showing the heart rate chart with readable axes, the date, the start time and the length. This applies to Strength & Control too, even if every minute was easy.
 - A screenshot must be attached when adding a Manual Entry, including for Strength & Control. The Site does not accept one without it. A screenshot that is unreadable, or does not show the Workout's heart rate, is not evidence, and {{noevidence}} applies.
 - The Site shows how each Manual Entry was made, what was changed in any AI-read numbers, when it was added, and any screenshot. Editing is not suspicious in itself. Fixing a misreading is encouraged.
-- A Manual Entry cannot be edited after it is added. The Participant may remove it and add a new one, unless it has been Voided.
+- A Manual Entry cannot be edited after it is added. The Participant may remove it and add a new one, unless it has been Voided or has a Cap Penalty.
 - [tolerance] Reading a chart is imprecise. A Manual Entry stands if its Zone 2 and Zone 3+ minutes are each within 5 minutes or 10% of what the evidence shows, whichever is more. Consistently landing at the generous end of that range is not imprecision.
 - If a Workout first added manually later syncs, the Synced Workout takes over under {{dupes}}, even if it scores less, as long as it scores Points.
+
+# Caps and penalties
+> If ${share} of the group doesn't believe a workout, it loses ${dock} of its Points. Win them over and you get the Points back.
+- [penalty] The cap 🧢 in the Feed means "I don't believe this". When enough other Participants have capped a Workout, it is docked ${dock} of the Points it would have earned (a "Cap Penalty"). It happens automatically and the Workout is marked for everyone to see.
+- [enough] "Enough" is ${share} of all the other Participants on the Site, rounded up, and never fewer than ${r.penalty.minimum}. In detail:
+  * the person whose Workout it is does not count, and capping your own Workout does nothing;
+  * everyone else who has joined counts, whether or not they are active; and
+  * for example, it takes ${[5, 7, 10, 13].map((n) => `${capsNeeded(n, r)} caps with ${n} Participants`).join(", ")}.
+- The number needed follows the number of Participants. If someone joins or leaves, a Cap Penalty can appear or go away.
+- The Points lost are rounded down. A Workout worth 45 Points loses ${Math.floor(45 * r.penalty.dock)} and keeps ${45 - Math.floor(45 * r.penalty.dock)}.
+- Only Points are docked. The Workout's minutes stay as they are, so they still use up the Daily Cap and the Easy Limit, and still count as minutes for {{ties}} and for wagers about minutes.
+- A Workout can only get one Cap Penalty. More caps do not dock it further.
+- [uncap] Anyone can take their cap back. If that leaves too few, the Cap Penalty is lifted and the Points return.
+- A Participant with a Cap Penalty should show the group their evidence. Anyone convinced by it should take their cap back.
+- A Manual Entry with a Cap Penalty cannot be removed, and entering the same session again does not get rid of the penalty. If the same session later syncs from a watch and scores Points, the Synced Workout takes over under {{dupes}}, without the penalty.
+- The Organizer cannot give, lift or change a Cap Penalty, but may still Void a Workout, which scores nothing.
+- Caps lock at the entry deadline in {{deadline}}. After that none can be added or taken back, and every Cap Penalty in place is final.
+- Cap a Workout only if you honestly doubt it. Capping to hurt a rival, or agreeing with others to do so, is cheating under {{cheating}}.
+- The fire and skull reactions are only for fun and change nothing.
 
 # Activity types
 > Pick what you actually did. It matters because Strength & Control scores easy minutes and nothing else does.
@@ -341,7 +363,7 @@ ${r.wagerWeeks.map(([a, b], i) => `  * Week ${i + 1}: from 12:00 AM on ${long(a)
 
 # Disputes
 > Say which workout and what is wrong with it. The Organizer decides, except about their own workouts, which everyone else votes on.
-- [dispute] Any Participant may dispute a Workout, a set of heart rates or a decision by raising it with the Organizer, in the Group Chat or privately. A dispute must say which Workout or matter it is about and what is wrong with it. "This feels off" is a feeling. A reaction in the feed, including the cap, is not a dispute and has no effect on Points.
+- [dispute] Any Participant may dispute a Workout, a set of heart rates or a decision by raising it with the Organizer, in the Group Chat or privately. A dispute must say which Workout or matter it is about and what is wrong with it. "This feels off" is a feeling. A cap is not a dispute. It has its own rules, under {{penalty}}.
 - A dispute must be raised before the deadline in {{disputedeadline}}. After that, results stand, except where cheating under {{cheating}} is discovered later.
 - The Participant whose Workout is disputed has 48 hours from being asked to provide evidence. The Organizer may allow more time for a good reason.
 - [noevidence] If a Manual Entry is disputed and no reasonable evidence is provided in time, it will be Voided. This is not a finding of dishonesty.

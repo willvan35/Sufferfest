@@ -1,5 +1,5 @@
 import { RULES } from "./rules.js";
-import { SCORING_VERSION, isStrengthControl, scorePlayer, thresholds } from "./scoring.js";
+import { SCORING_VERSION, capsNeeded, isStrengthControl, scorePlayer, thresholds } from "./scoring.js";
 import { KINDS, isKind, kindGroups, kindOr } from "./activity.js";
 import { parseHealthExport } from "./health.js";
 import { openFit, parseFit } from "./fit.js";
@@ -112,7 +112,7 @@ const logSync = (env, player, ok, note) =>
       (SELECT rowid FROM sync_log WHERE player_id=?1 ORDER BY at DESC, rowid DESC LIMIT 5)`).bind(player.id),
   ]);
 
-// What people can tap under a workout in the feed. Only for fun: none of them flags or changes anything.
+// What people can tap under a workout in the feed. Fire and skull are only for fun. Enough caps dock the workout.
 const REACTIONS = { fire: ["🔥", "Fire"], skull: ["💀", "Dead"], cap: ["🧢", "Cap, I don’t believe you"] };
 const publicRules = () => ({ ...RULES, today: today(), kinds: KINDS, groups: kindGroups(RULES), reactions: REACTIONS });
 const inMonth = (w) => w.local_date >= RULES.start && w.local_date <= RULES.end;
@@ -122,13 +122,34 @@ const describe = (thr) => (w) => ({
   id: w.ext_id, source: w.source, kind: w.kind, type: KINDS[w.kind], date: w.local_date,
   start: w.start_ts, minutes: w.minutes, z2: w.z2, z3: w.z3, easy: w.easy, silent: w.silent, control: w.control, zones: thr,
   // What counted after the daily cap. points = these minutes times their rate.
-  count2: w.count2, count3: w.count3, countEasy: w.countEasy, points: w.points,
+  count2: w.count2, count3: w.count3, countEasy: w.countEasy, points: w.points, docked: !!w.docked, penalty: w.penalty,
   dayPoints: w.dayPoints, dayCapped: w.dayCapped,
   manual: w.source === "manual", note: w.note, proof: w.proof_id, entered: w.created_at,
   typeWas: w.kind_override && w.kind_override !== w.device_kind ? KINDS[kindOr(w.device_kind)] : null,
   noHeartRate: w.source !== "manual" && w.hist === "{}",
   duplicate: w.duplicate, voided: w.voided, counted: inMonth(w),
 });
+
+/** For any query on workouts w: whether each one has a penalty. */
+const DOCKED = "EXISTS (SELECT 1 FROM penalties d WHERE d.owner_id = w.player_id AND d.ext_id = w.ext_id) AS docked";
+const CAPS_LOCKED = "The contest is over, so caps are locked.";
+/** Gives and lifts penalties to match the caps. Run after anything that changes the caps or the number of players. */
+async function settlePenalties(env) {
+  if (isClosed()) return; // the results stand
+  const [{ results: caps }, { results: had }, { n }] = await Promise.all([
+    env.DB.prepare(`SELECT r.owner_id, r.ext_id, COUNT(*) AS n FROM reactions r JOIN players p ON p.id = r.player_id
+      WHERE r.kind = 'cap' AND r.player_id <> r.owner_id GROUP BY r.owner_id, r.ext_id`).all(),
+    env.DB.prepare("SELECT owner_id, ext_id FROM penalties").all(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM players").first()]);
+  const key = (r) => `${r.owner_id}|${r.ext_id}`, due = caps.filter((r) => r.n >= capsNeeded(n));
+  const isDue = new Set(due.map(key)), isOn = new Set(had.map(key));
+  const give = due.filter((r) => !isOn.has(key(r))), lift = had.filter((r) => !isDue.has(key(r)));
+  if (!give.length && !lift.length) return;
+  await env.DB.batch([
+    ...give.map((r) => env.DB.prepare("INSERT OR IGNORE INTO penalties (owner_id, ext_id, at) VALUES (?,?,?)").bind(r.owner_id, r.ext_id, now())),
+    ...lift.map((r) => env.DB.prepare("DELETE FROM penalties WHERE owner_id=? AND ext_id=?").bind(r.owner_id, r.ext_id)),
+    ...[...new Set([...give, ...lift].map((r) => r.owner_id))].map((id) => touch(env, id))]);
+}
 
 /** Add to any batch that changes a player's workouts or heart rates. */
 const touch = (env, id) =>
@@ -138,7 +159,7 @@ const RULES_KEY = SCORING_VERSION + JSON.stringify(RULES);
 const SCORE_AT_ONCE = 5; // keeps one request well inside the free plan's 10 ms
 
 async function rescore(env, p) {
-  const { results } = await env.DB.prepare("SELECT * FROM workouts WHERE player_id = ? AND local_date BETWEEN ? AND ?")
+  const { results } = await env.DB.prepare(`SELECT w.*, ${DOCKED} FROM workouts w WHERE player_id = ? AND local_date BETWEEN ? AND ?`)
     .bind(p.id, RULES.start, RULES.end).all();
   const { workouts, ...s } = scorePlayer(p, results);
   const data = {
@@ -194,7 +215,7 @@ const BETS = `SELECT b.*, f.name AS from_name, t.name AS to_name, p.name AS pick
 
 async function workoutsOf(env, player, monthOnly) {
   const { results } = await env.DB.prepare(
-    `SELECT *, kind AS device_kind FROM workouts WHERE player_id = ?1 ${monthOnly ? "AND local_date BETWEEN ?2 AND ?3" : ""}
+    `SELECT w.*, w.kind AS device_kind, ${DOCKED} FROM workouts w WHERE player_id = ?1 ${monthOnly ? "AND local_date BETWEEN ?2 AND ?3" : ""}
      ORDER BY local_date DESC, start_ts DESC LIMIT 400`)
     .bind(...(monthOnly ? [player.id, RULES.start, RULES.end] : [player.id])).all();
   return scorePlayer(player, results);
@@ -317,7 +338,7 @@ const routes = {
     const me = (await requireMember(req, env))?.id ?? null, only = url.searchParams.has("mine") ? me : null;
     if (url.searchParams.has("pre")) {
       const { results } = await env.DB.prepare(
-        `SELECT w.*, w.kind AS device_kind, p.name, p.hr_max, p.hr_rest, f.photo_id AS photo FROM workouts w JOIN players p ON p.id = w.player_id LEFT JOIN profiles f ON f.player_id = p.id
+        `SELECT w.*, w.kind AS device_kind, ${DOCKED}, p.name, p.hr_max, p.hr_rest, f.photo_id AS photo FROM workouts w JOIN players p ON p.id = w.player_id LEFT JOIN profiles f ON f.player_id = p.id
          WHERE w.local_date < ?1 AND (?2 IS NULL OR w.player_id = ?2) ORDER BY w.start_ts DESC LIMIT ${PRE_LIMIT + 1}`).bind(RULES.start, only).all();
       return json({ me, workouts: await withReactions(env, feedItems(results.slice(0, PRE_LIMIT), me), me), more: results.length > PRE_LIMIT });
     }
@@ -330,7 +351,7 @@ const routes = {
     const shown = days.slice(0, FEED_DAYS).map((r) => r.d);
     if (!shown.length) return json({ rules: publicRules(), me, names, days: [], more: false });
     const { results } = await env.DB.prepare(
-      `SELECT w.*, w.kind AS device_kind, p.name, p.hr_max, p.hr_rest, f.photo_id AS photo FROM workouts w JOIN players p ON p.id = w.player_id LEFT JOIN profiles f ON f.player_id = p.id
+      `SELECT w.*, w.kind AS device_kind, ${DOCKED}, p.name, p.hr_max, p.hr_rest, f.photo_id AS photo FROM workouts w JOIN players p ON p.id = w.player_id LEFT JOIN profiles f ON f.player_id = p.id
        WHERE w.local_date BETWEEN date(?1, '-1 day') AND date(?2, '+1 day') AND w.local_date BETWEEN ?3 AND ?4
          AND (?5 IS NULL OR w.player_id = ?5)`)
       .bind(shown.at(-1), shown[0], RULES.start, RULES.end, only).all(); // a day either side, to catch copies that straddle midnight
@@ -384,6 +405,7 @@ const routes = {
       if (/UNIQUE/.test(e.message)) throw new Problem(409, "Someone already joined with that name.");
       throw e;
     }
+    await settlePenalties(env);
     return json({ token });
   },
 
@@ -470,15 +492,17 @@ const routes = {
     return json({ ok: true });
   },
 
-  // Tap a reaction on or off. Still open after entries close, so people can react to the last day.
+  // Tap a reaction on or off. Still open after entries close, so people can react to the last day, except caps, which change points.
   "POST /api/react": async (req, env) => {
     const me = await requireSelf(req, env), { owner, id, kind, on } = await readJson(req);
     if (!Object.hasOwn(REACTIONS, kind)) throw new Problem(400, "Pick a reaction.");
+    if (kind === "cap" && isClosed()) throw new Problem(403, CAPS_LOCKED);
     const key = [Number(owner) || 0, String(id), me.id, kind];
     await (on
       ? env.DB.prepare(`INSERT OR IGNORE INTO reactions (owner_id, ext_id, player_id, kind, at)
           SELECT player_id, ext_id, ?3, ?4, ?5 FROM workouts WHERE player_id=?1 AND ext_id=?2`).bind(...key, now())
       : env.DB.prepare("DELETE FROM reactions WHERE owner_id=? AND ext_id=? AND player_id=? AND kind=?").bind(...key)).run();
+    if (kind === "cap") await settlePenalties(env);
     return json({ ok: true });
   },
 
@@ -487,6 +511,8 @@ const routes = {
   "POST /api/manual/delete": async (req, env) => {
     const player = await requireOpenPlayer(req, env);
     const id = String((await readJson(req)).id);
+    if (await env.DB.prepare("SELECT 1 FROM penalties WHERE owner_id=? AND ext_id=?").bind(player.id, id).first())
+      throw new Problem(409, "This workout has a penalty, so it can’t be removed. Show the group your evidence and ask them to take their caps back.");
     await env.DB.batch([
       env.DB.prepare("DELETE FROM proofs WHERE id = (SELECT proof_id FROM workouts WHERE player_id=? AND ext_id=? AND voided IS NULL)").bind(player.id, id),
       env.DB.prepare("DELETE FROM workouts WHERE player_id=? AND ext_id=? AND source='manual' AND voided IS NULL").bind(player.id, id),
@@ -650,7 +676,7 @@ const routes = {
       return json({ ok: true });
     }
     if (b.action === "export") {
-      const { results } = await env.DB.prepare("SELECT w.*, w.kind AS device_kind, p.name, p.hr_max, p.hr_rest FROM workouts w JOIN players p ON p.id = w.player_id ORDER BY w.local_date, p.name").all();
+      const { results } = await env.DB.prepare(`SELECT w.*, w.kind AS device_kind, ${DOCKED}, p.name, p.hr_max, p.hr_rest FROM workouts w JOIN players p ON p.id = w.player_id ORDER BY w.local_date, p.name`).all();
       const rows = [...Map.groupBy(results, (w) => w.player_id).values()].flatMap((list) =>
         {
           const s = scorePlayer(list[0], list), d = describe(s.thresholds);
@@ -672,7 +698,8 @@ const routes = {
     }
     if (b.action === "remove") {
       await env.DB.batch(["workouts", "proofs", "sync_log", "sync_detail", "scores", "acceptances", "watches", "wager_bans", "links", "profiles"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE player_id=?`).bind(id))
-        .concat(env.DB.prepare("DELETE FROM reactions WHERE ?1 IN (owner_id, player_id)").bind(id), env.DB.prepare("DELETE FROM bets WHERE ?1 IN (from_id, to_id, pick_id, rival_id, third_id)").bind(id), env.DB.prepare("DELETE FROM players WHERE id=?").bind(id)));
+        .concat(env.DB.prepare("DELETE FROM penalties WHERE owner_id=?").bind(id), env.DB.prepare("DELETE FROM reactions WHERE ?1 IN (owner_id, player_id)").bind(id), env.DB.prepare("DELETE FROM bets WHERE ?1 IN (from_id, to_id, pick_id, rival_id, third_id)").bind(id), env.DB.prepare("DELETE FROM players WHERE id=?").bind(id)));
+      await settlePenalties(env);
       return json({ ok: true });
     }
     throw new Problem(400, "Unknown action.");
