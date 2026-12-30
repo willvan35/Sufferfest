@@ -1,28 +1,62 @@
 // One list of activity types for every source, so "Traditional Strength Training" from an
 // Apple Watch, strength_training from a Garmin and a manual entry all hit the same rule.
+// Workouts are saved under the short names, so don't rename or remove one that has been used.
 export const KINDS = {
-  run: "Run", ride: "Ride", swim: "Swim", walk: "Walk", hike: "Hike", row: "Row", elliptical: "Elliptical",
-  strength: "Weight training", hiit: "HIIT", ski: "Ski or snowboard", skitour: "Ski tour or nordic",
-  climb: "Climb", surf: "Surf or paddle", yoga: "Yoga or mobility", sport: "Sport", other: "Other workout",
+  strength: "Weight training", pilates: "Pilates", yoga: "Yoga", barre: "Barre",
+  run: "Run", walk: "Walk", hike: "Hike", ride: "Bike or spin", swim: "Swim", row: "Row", elliptical: "Elliptical",
+  stairs: "Stair climber", hiit: "HIIT", dance: "Dance", boxing: "Boxing or martial arts", jumprope: "Jump rope",
+  basketball: "Basketball", soccer: "Soccer", tennis: "Tennis or racket sport", pickleball: "Pickleball",
+  volleyball: "Volleyball", golf: "Golf", sport: "Other sport",
+  ski: "Ski or snowboard", skitour: "Ski tour or nordic", skate: "Skating", climb: "Climb", surf: "Surf or paddle",
+  mobility: "Stretching or mobility", labor: "Yard work or moving", other: "Other workout",
+};
+const GROUPS = {
+  Cardio: ["run", "walk", "hike", "ride", "swim", "row", "elliptical", "stairs", "hiit", "dance", "boxing", "jumprope"],
+  Sports: ["basketball", "soccer", "tennis", "pickleball", "volleyball", "golf", "sport"],
+  "Snow, rock and water": ["ski", "skitour", "skate", "climb", "surf"],
+  Other: ["mobility", "labor", "other"],
+};
+/** The menu, as [heading, types]. Strength & Control comes first and follows the rule, so the menu always shows what scores how. */
+export const kindGroups = (rules) => {
+  const special = rules.strengthControl, rest = Object.keys(KINDS).filter((k) => !special.includes(k));
+  const listed = Object.entries(GROUPS).map(([name, list]) => [name, list.filter((k) => rest.includes(k))]);
+  const missed = rest.filter((k) => !listed.some(([, list]) => list.includes(k)));
+  listed.at(-1)[1].unshift(...missed);
+  return [["Strength & Control", special], ...listed].filter(([, list]) => list.length);
 };
 export const isKind = (k) => Object.hasOwn(KINDS, k);
 
 const PATTERNS = [
-  ["strength", /strength|weight[\s_-]*(train|lift)|weights|weightlift|powerlift|\blifting\b|bodybuild/],
-  ["hiit", /hiit|high[\s_-]*intensity|crossfit|cross[\s_-]*fit|circuit|bootcamp/],
+  ["pilates", /pilates|\breformer/],
+  ["barre", /\bbarre(?!l)/],
+  ["yoga", /yoga|vinyasa/],
+  ["strength", /strength|weight[\s_-]*(train|lift)|weights|weightlift|powerlift|\blifting\b|bodybuild|body[\s_-]*weight|calisthenic|kettlebell|\bcore(\b|_)/],
+  ["hiit", /hiit|high[\s_-]*intensity|crossfit|cross[\s_-]*fit|circuit|bootcamp|tabata/],
   ["skitour", /nordic|cross[\s_-]*country[\s_-]*ski|back[\s_-]*country|ski[\s_-]*tour|skin(ning)?\b|snowshoe/],
+  ["jumprope", /(jump|skip)(p?ing)?[\s_-]*rope/],
   ["ski", /ski(?!p)|snowboard|snow[\s_-]*sport/],
+  ["skate", /skat(e|ing)/],
+  ["stairs", /stair|step[\s_-]*(training|machine|mill|aerobic)|stepper/],
   ["run", /run|jog|treadmill/],
   ["elliptical", /elliptical|cross[\s_-]*trainer|arc[\s_-]*trainer/],
   ["swim", /swim/],
+  ["pickleball", /pickle/],
+  ["tennis", /tennis|squash|racquet|racket|badminton|padel/],
   ["surf", /surf|paddl|kayak|canoe|\bsup\b/],
   ["row", /\brow|rowing|\berg\b/],
   ["ride", /cycl|bik(e|ing)|\bride\b|riding|spin|peloton|zwift/],
   ["hike", /hik|mountaineer|ruck/],
   ["climb", /climb|boulder/],
   ["walk", /walk/],
-  ["yoga", /yoga|pilates|stretch|mobility|flexib|barre|cooldown/],
-  ["sport", /soccer|football|basketball|tennis|pickleball|volleyball|golf|hockey|baseball|softball|lacrosse|rugby|squash|racquet|racket|badminton|boxing|martial|disc|frisbee/],
+  ["dance", /danc|zumba/],
+  ["boxing", /boxing|martial|karate|judo|jiu|taekwondo|muay|wrestl/],
+  ["basketball", /basketball/],
+  ["soccer", /soccer|futsal/],
+  ["volleyball", /volleyball/],
+  ["golf", /\bgolf/], // disc golf too, as in a watch's own list
+  ["mobility", /stretch|mobility|flexib|cool[\s_-]*down|tai[\s_-]*chi|qi[\s_-]*gong|foam[\s_-]*roll/],
+  ["sport", /football|hockey|baseball|softball|lacrosse|rugby|cricket|disc|frisbee|ultimate/],
+  ["labor", /yard|garden|shovel/],
 ];
 /** Best guess from words, or null if nothing matches. */
 export function kindFromText(text) {
@@ -32,25 +66,23 @@ export function kindFromText(text) {
   return null;
 }
 
+// Numbers from Garmin's own list, in the FIT SDK
 const FIT_SPORT = {
-  1: "run", 2: "ride", 5: "swim", 6: "sport", 7: "sport", 8: "sport", 9: "sport", 11: "walk", 12: "skitour",
-  13: "ski", 14: "ski", 15: "row", 16: "hike", 17: "hike", 19: "surf", 21: "ride", 25: "sport", 31: "climb",
-  35: "skitour", 37: "surf", 38: "surf", 41: "surf", 47: "sport", 62: "hiit", 64: "sport",
+  1: "run", 2: "ride", 5: "swim", 6: "basketball", 7: "soccer", 8: "tennis", 9: "sport", 11: "walk", 12: "skitour",
+  13: "ski", 14: "ski", 15: "row", 16: "hike", 17: "hike", 19: "surf", 21: "ride", 25: "golf", 30: "skate", 31: "climb",
+  33: "skate", 35: "skitour", 37: "surf", 38: "surf", 41: "surf", 47: "boxing", 48: "stairs", 49: "sport", 62: "hiit", 64: "tennis",
+  69: "golf", 70: "sport", 71: "sport", 72: "sport", 73: "sport", 74: "sport", 75: "volleyball", 80: "boxing", 83: "dance",
+  84: "jumprope", 86: "mobility", 88: "surf",
+};
+const FIT_SUB = {
+  14: "row", 15: "elliptical", 16: "stairs", 19: "mobility", 20: "strength", 37: "skitour", 43: "yoga", 44: "pilates", 70: "hiit", 84: "pickleball",
 };
 /** From a .fit file's sport and sub-sport numbers, or null if it only says "generic". */
-export function kindFromFit(sport, sub) {
-  if (sub === 20) return "strength";
-  if (sub === 70) return "hiit";
-  if (sub === 43 || sub === 44 || sub === 19) return "yoga";
-  if (sub === 37) return "skitour"; // backcountry
-  if (sub === 14) return "row"; // indoor rowing
-  if (sub === 15) return "elliptical";
-  return FIT_SPORT[sport] || null;
-}
+export const kindFromFit = (sport, sub) => FIT_SUB[sub] || FIT_SPORT[sport] || null;
 
 /**
  * Settle on one type. If either the app or the file says weight training, it is weight training:
- * otherwise a mislabeled lift would earn heart rate points. A title is only used as a last resort.
+ * otherwise a lift under a vague name would lose its easy minutes. A title is only used as a last resort.
  */
 export function pickKind({ appType, fitKind, title }) {
   const app = kindFromText(appType);

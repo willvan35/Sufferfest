@@ -16,9 +16,9 @@ Points come from your own heart rate zones, not pace or distance. A beginner and
 
 | Effort | Points |
 |---|---|
-| Moderate (zone 2) | 1 a minute |
 | Hard (zone 3+) | 2 a minute |
-| Weight training | 1 a minute, up to 30 minutes a day |
+| Moderate (zone 2) | 1 a minute |
+| Easy (below zone 2) | 1 a minute in lifting, Pilates, yoga and barre, up to 45 minutes a day. 0 in everything else |
 
 Only 2 hours a day count, or 4 on weekends, so nobody wins by never leaving the gym. Each square is a day of the month, and brighter means more points. Tap a name to see their January goal, awards and minutes.
 
@@ -88,7 +88,7 @@ flowchart TB
 | Back end | One Cloudflare Worker, with no runtime dependencies |
 | Database | Cloudflare D1 (SQLite) |
 | Charts and recap picture | Hand-drawn SVG and canvas |
-| Tests | 135, on Node's built-in test runner with an in-memory SQLite database |
+| Tests | 146, on Node's built-in test runner with an in-memory SQLite database |
 | Deploys | Every push to `main` goes live |
 
 ### From heartbeat to points

@@ -4,14 +4,14 @@ import { makeFit } from "./make-fit.js";
 import { RULES } from "../src/rules.js";
 import { histogram, scorePlayer, thresholds } from "../src/scoring.js";
 import { parseDate, parseHealthExport } from "../src/health.js";
-import { kindFromFit, kindFromText, pickKind } from "../src/activity.js";
+import { KINDS, kindFromFit, kindGroups, kindFromText, pickKind } from "../src/activity.js";
 import { credentials, parseDelivery, signatureOk } from "../src/rungap.js";
 import { parsePasted, buildPrompt } from "../public/ai.js";
 import { createHmac } from "node:crypto";
 import { openFit, parseFit } from "../src/fit.js";
 import { deflateRawSync } from "node:zlib";
 
-const rules = { ...RULES, start: "2027-01-01", end: "2027-01-31", zoneMethod: "reserve", flatStrength: false, extraWeekendDays: [] };
+const rules = { ...RULES, start: "2027-01-01", end: "2027-01-31", zoneMethod: "reserve", extraWeekendDays: [] };
 const me = { hr_max: 190, hr_rest: 50 }; // zone 2 from 134, zone 3 from 148
 let n = 0;
 const w = (date, hist, start = 1e6 * ++n, mins = 60) =>
@@ -42,37 +42,69 @@ test("the same session from two devices counts once; back-to-back sessions both 
   assert.equal(scorePlayer(me, [w(MON, { 160: 3600 }, 5e8), w(MON, { 160: 3500 }, 5e8 + 60)], rules).total, 120);
   assert.equal(scorePlayer(me, [w(MON, { 160: 1800 }, 5e8, 30), w(MON, { 160: 1800 }, 5e8 + 1800, 30)], rules).total, 120);
 });
-const lifting = { ...rules, flatStrength: true, flatStrengthMinutes: 30 };
-const lift = (date, mins, extra = {}) => ({ ...w(date, { 160: mins * 60 }, undefined, mins), kind: "strength", ...extra });
-test("weight training: 1 point a minute at any heart rate, 30 minutes a day", () => {
-  assert.equal(scorePlayer(me, [lift(MON, 20)], lifting).total, 20);
-  assert.equal(scorePlayer(me, [lift(MON, 75, { hist: {} })], lifting).total, 30);
-  assert.equal(scorePlayer(me, [lift(MON, 25), lift(MON, 25)], lifting).total, 30);
-  assert.equal(scorePlayer(me, [lift(MON, 60), w(MON, { 160: 1800 }, undefined, 30)], lifting).total, 30 + 60);
+const EASY = 100, lift = (date, hist, mins, extra = {}) => ({ ...w(date, hist, undefined, mins), kind: "strength", ...extra });
+test("strength & control: easy minutes earn 1 point, up to 45 a day", () => {
+  assert.equal(scorePlayer(me, [lift(MON, { [EASY]: 1200 }, 20)], rules).total, 20);
+  assert.equal(scorePlayer(me, [lift(MON, { [EASY]: 5400 }, 90)], rules).total, 45);
+  for (const kind of ["strength", "pilates", "yoga", "barre"]) assert.equal(scorePlayer(me, [lift(MON, { [EASY]: 1800 }, 30, { kind })], rules).total, 30, kind);
+  for (const kind of Object.keys(KINDS).filter((k) => !rules.strengthControl.includes(k))) assert.equal(scorePlayer(me, [lift(MON, { [EASY]: 1800 }, 30, { kind })], rules).total, 0, kind);
 });
-test("weight training rule applies to manual entries and corrected types", () => {
-  const typed = lift(MON, 50, { source: "manual", manual_z2: 0, manual_z3: 0, hist: "{}" });
-  assert.equal(scorePlayer(me, [typed], lifting).total, 30);
-  assert.equal(scorePlayer(me, [{ ...w(MON, { 160: 3600 }), kind: "other", kind_override: "strength" }], lifting).total, 30);
+test("the 45 is shared across the whole day, and starts again the next day", () => {
+  const s = scorePlayer(me, [lift(MON, {}, 30), lift(MON, {}, 40, { kind: "pilates" }), lift("2027-01-05", {}, 45)], rules);
+  assert.deepEqual(s.workouts.map((x) => x.points), [30, 15, 45]);
+  assert.equal(s.days[MON].capped, false); // the easy limit, not the daily cap
+});
+test("zone 2 and 3 in strength & control score like cardio and don't use up the 45", () => {
+  assert.equal(scorePlayer(me, [lift(MON, { [EASY]: 1800, 160: 900 }, 45)], rules).total, 60);
+  assert.equal(scorePlayer(me, [lift(MON, { [EASY]: 3600, 140: 600, 160: 900 }, 85)], rules).total, 45 + 10 + 30);
+  assert.equal(scorePlayer(me, [lift(MON, { 160: 3600 }, 60)], rules).total, scorePlayer(me, [w(MON, { 160: 3600 })], rules).total);
+});
+test("minutes with no heart rate are easy ones in strength & control, and nothing in a run", () => {
+  assert.equal(scorePlayer(me, [lift(MON, { 160: 600 }, 40)], rules).total, 20 + 30);
+  assert.equal(scorePlayer(me, [w(MON, { 160: 600 }, undefined, 40)], rules).total, 20);
+});
+test("easy minutes are the last to count toward the daily cap", () => {
+  const s = scorePlayer(me, [lift(MON, {}, 45), w(MON, { 160: 6000 }, undefined, 100)], rules);
+  assert.deepEqual(s.workouts.map((x) => x.points), [20, 200]);
+  assert.equal(s.days[MON].capped, true);
+});
+test("the rule applies to manual entries and corrected types", () => {
+  const typed = (z2, z3) => lift(MON, "{}", 50, { source: "manual", manual_z2: z2, manual_z3: z3 });
+  assert.equal(scorePlayer(me, [typed(0, 0)], rules).total, 45);
+  assert.equal(scorePlayer(me, [typed(10, 15)], rules).total, 25 + 10 + 30);
+  assert.equal(scorePlayer(me, [{ ...w(MON, { [EASY]: 3600 }), kind: "other", kind_override: "pilates" }], rules).total, 45);
+});
+test("lifting minutes for wagers are weight training only", () => {
+  const { days } = scorePlayer(me, [lift(MON, {}, 60), lift(MON, {}, 40, { kind: "yoga" })], rules);
+  assert.equal(days[MON].lifting, 60);
 });
 test("a synced workout replaces the manual entry for it, even if the manual one claims more", () => {
   const synced = w(MON, { 140: 3600 }, 5e8), manual = { ...w(MON, "{}", 5e8), source: "manual", manual_z2: 0, manual_z3: 60 };
-  const s = scorePlayer(me, [manual, synced], lifting);
+  const s = scorePlayer(me, [manual, synced], rules);
   assert.equal(s.total, 60);
   assert.equal(s.days[MON].manual, false);
 });
-test("a lift can't be scored as something else through a second copy", () => {
-  assert.equal(scorePlayer(me, [lift(MON, 60, { start_ts: 5e8, end_ts: 5e8 + 3600 }), w(MON, { 160: 3600 }, 5e8)], lifting).total, 30);
+test("two copies of a lift: the higher score wins, but a watch with heart rate beats a manual entry", () => {
+  const silent = { ...lift(MON, "{}", 60), start_ts: 5e8, end_ts: 5e8 + 3600 }, run = w(MON, { 160: 3600 }, 5e8);
+  const manual = { ...silent, ext_id: "m", source: "manual", manual_z2: 0, manual_z3: 40 };
+  assert.equal(scorePlayer(me, [silent, run], rules).total, 120);
+  assert.equal(scorePlayer(me, [silent, manual], rules).total, 80 + 20); // the watch's copy had no heart rate
+  assert.equal(scorePlayer(me, [manual, { ...silent, hist: { [EASY]: 3600 } }], rules).total, 45);
+  const tie = scorePlayer(me, [{ ...manual, manual_z3: 0 }, silent], rules);
+  assert.deepEqual(tie.workouts.map((x) => x.duplicate), [true, false]);
 });
 test("a voided workout scores nothing and frees up its twin", () => {
-  const s = scorePlayer(me, [{ ...w(MON, { 160: 3600 }, 5e8), voided: "nope" }, w(MON, { 140: 3600 }, 5e8)], lifting);
+  const s = scorePlayer(me, [{ ...w(MON, { 160: 3600 }, 5e8), voided: "nope" }, w(MON, { 140: 3600 }, 5e8)], rules);
   assert.equal(s.total, 60);
 });
 test("activity types from every naming style", () => {
   for (const [t, k] of [["Traditional Strength Training", "strength"], ["Functional Strength Training", "strength"], ["strength_training", "strength"],
     ["HKWorkoutActivityTypeTraditionalStrengthTraining", "strength"], ["Weight Training", "strength"], ["weightlifting", "strength"], ["Outdoor Run", "run"], ["treadmill_running", "run"],
     ["Indoor Cycling", "ride"], ["Downhill Skiing", "ski"], ["Cross Country Skiing", "skitour"], ["High Intensity Interval Training", "hiit"],
-    ["Pool Swim", "swim"], ["Rower", "row"], ["Pickleball", "sport"], ["Hiking", "hike"], ["Surfing", "surf"], ["Yoga", "yoga"], ["Crossfit", "hiit"], ["", null], ["Other", null]])
+    ["Pool Swim", "swim"], ["Rower", "row"], ["Pickleball", "pickleball"], ["Hiking", "hike"], ["Surfing", "surf"], ["Yoga", "yoga"], ["Pilates", "pilates"], ["HKWorkoutActivityTypePilates", "pilates"], ["Barre", "barre"], ["HKWorkoutActivityTypeBarre", "barre"],
+    ["Core Training", "strength"], ["core_training", "strength"], ["Flexibility", "mobility"], ["Cooldown", "mobility"], ["Tai Chi", "mobility"], ["Stair Stepper", "stairs"], ["Stairs", "stairs"],
+    ["Jump Rope", "jumprope"], ["Cardio Dance", "dance"], ["Kickboxing", "boxing"], ["Martial Arts", "boxing"], ["Table Tennis", "tennis"], ["Paddle Sports", "surf"], ["Basketball", "basketball"],
+    ["American Football", "sport"], ["Soccer", "soccer"], ["Golf", "golf"], ["Skating", "skate"], ["Rock Climbing", "climb"], ["Crossfit", "hiit"], ["", null], ["Other", null]])
     assert.equal(kindFromText(t), k, t);
   assert.equal(pickKind({ appType: "Other", fitKind: "strength" }), "strength");
   assert.equal(pickKind({ appType: "", fitKind: "run", title: "Run after weights" }), "run");
@@ -183,8 +215,8 @@ test("AI answers paste in, however the AI dresses them up", () => {
   assert.equal(parsePasted("I can't see a chart in this image.", kinds), null);
 });
 test("the prompt carries this person's own zones", () => {
-  const p = buildPrompt({ thresholds: { zone2: 134, zone3: 148 }, rules: { ...RULES, today: "2027-01-04", kinds: { run: "Run", strength: "Weight training" } } });
-  assert.match(p, /134 to 147 bpm/); assert.match(p, /148 bpm and up/); assert.match(p, /2027-01-04/);
+  const p = buildPrompt({ thresholds: { zone2: 134, zone3: 148 }, rules: { ...RULES, today: "2027-01-04", kinds: KINDS } });
+  assert.match(p, /without heart rate: Weight training, Pilates, Yoga, Barre/); assert.match(p, /134 to 147 bpm/); assert.match(p, /148 bpm and up/); assert.match(p, /2027-01-04/);
 });
 
 test("everything adds up, for 500 random months", () => {
@@ -194,25 +226,26 @@ test("everything adds up, for 500 random months", () => {
     const list = Array.from({ length: 1 + rnd(12) }, () => {
       const mins = 1 + rnd(200), secs = mins * 60, a = rnd(secs), b = rnd(secs - a), day = 1 + rnd(4);
       const item = w(`2027-01-0${day}`, { 160: a, 140: b, 100: 5 }, 1.8e9 + day * 86400 + rnd(80000), mins);
-      return { ...item, kind: rnd(4) ? "run" : "strength" };
+      return { ...item, kind: rnd(3) ? "run" : rnd(2) ? "strength" : "pilates" };
     });
-    const s = scorePlayer(me, list, lifting);
+    const s = scorePlayer(me, list, rules);
     for (const x of s.workouts) {
-      assert.equal(x.points, x.count2 + 2 * x.count3 + x.countStrength);
-      assert.ok(x.z2 >= 0 && x.z2 + x.z3 <= x.minutes && x.count2 <= x.z2 && x.count3 <= x.z3);
+      assert.equal(x.points, x.count2 + 2 * x.count3 + x.countEasy);
+      assert.ok(x.z2 >= 0 && x.z2 + x.z3 <= x.minutes && x.count2 <= x.z2 && x.count3 <= x.z3 && x.countEasy <= x.easy);
+      if (!rules.strengthControl.includes(x.kind)) assert.equal(x.countEasy, 0);
     }
     for (const [d, day] of Object.entries(s.days)) {
       assert.equal(day.points, s.workouts.filter((x) => x.local_date === d).reduce((n, x) => n + x.points, 0));
-      assert.ok(day.z2 + day.z3 + day.strength <= (d === "2027-01-02" || d === "2027-01-03" ? 240 : 120));
-      assert.ok(day.strength <= 30);
+      assert.ok(day.z2 + day.z3 + day.easy <= (d === "2027-01-02" || d === "2027-01-03" ? 240 : 120));
+      assert.ok(day.easy <= 45);
     }
     assert.equal(s.total, Object.values(s.days).reduce((n, d) => n + d.points, 0));
     for (const d of Object.values(s.days)) assert.equal(Object.values(d.by).reduce((n, v) => n + v, 0), d.points);
-    assert.equal(s.total, s.z2 + 2 * s.z3 + s.strength);
+    assert.equal(s.total, s.z2 + 2 * s.z3 + s.easy);
   }
 });
 test("over the cap, a later hard workout pushes out earlier easy minutes", () => {
-  const s = scorePlayer(me, [w(MON, { 140: 6000 }, 5e8, 100), w(MON, { 160: 3600 }, 6e8, 60)], lifting);
+  const s = scorePlayer(me, [w(MON, { 140: 6000 }, 5e8, 100), w(MON, { 160: 3600 }, 6e8, 60)], rules);
   assert.deepEqual(s.workouts.map((x) => x.points), [60, 120]);
   assert.equal(s.days[MON].points, 180);
 });
@@ -221,4 +254,16 @@ test("elliptical is recognized from a watch file or an app's words", () => {
   for (const t of ["Elliptical", "HKWorkoutActivityTypeElliptical", "indoor_elliptical", "Cross trainer"]) assert.equal(kindFromText(t), "elliptical", t);
   assert.equal(kindFromFit(4, 15), "elliptical");
   assert.equal(kindFromText("Cross training"), kindFromText("cross train"));
+});
+
+test("the menu lists every activity once, with strength & control first", () => {
+  const groups = kindGroups(RULES);
+  assert.deepEqual(groups[0], ["Strength & Control", RULES.strengthControl]);
+  assert.deepEqual(groups.flatMap(([, list]) => list).sort(), Object.keys(KINDS).sort());
+  // Moving one under the rule moves it in the menu too
+  assert.deepEqual(kindGroups({ strengthControl: ["climb"] }).flatMap(([, list]) => list).sort(), Object.keys(KINDS).sort());
+});
+test("Garmin's numbers for the newer activities", () => {
+  for (const [sport, sub, kind] of [[10, 43, "yoga"], [10, 44, "pilates"], [10, 19, "mobility"], [64, 84, "pickleball"], [84, 0, "jumprope"], [83, 0, "dance"], [4, 16, "stairs"], [75, 0, "volleyball"], [10, 0, null]])
+    assert.equal(kindFromFit(sport, sub), kind);
 });

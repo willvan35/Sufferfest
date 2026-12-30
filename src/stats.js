@@ -30,8 +30,8 @@ export function personalStats({ player, scored, players, bets, today, now, rules
 
 /** The most points still to be had today. Hard minutes push out easier ones once the cap is full. */
 function room(day, date, now, rules) {
-  const p = rules.pointsPerMinute, cap = capOf(date, rules), { z2 = 0, z3 = 0, strength = 0, points = 0 } = day || {};
-  const left = cap - z2 - z3 - strength;
+  const p = rules.pointsPerMinute, cap = capOf(date, rules), { z2 = 0, z3 = 0, easy = 0, points = 0 } = day || {};
+  const left = cap - z2 - z3 - easy;
   // A workout counts for the day it started, so only the closing time cuts a day short
   const time = date === rules.end ? Math.max(0, Math.floor((Date.parse(rules.closesAt) - now) / 60000)) : Infinity;
   const hard = Math.min(cap - z3, time);
@@ -88,7 +88,7 @@ function edges({ zone2, zone3 }, top) {
 
 function heart(scored, counted) {
   const thr = scored.thresholds, sum = {};
-  const measured = counted.filter((w) => !w.flat && w.source !== "manual");
+  const measured = counted.filter((w) => w.source !== "manual");
   for (const w of measured) for (const [bpm, secs] of Object.entries(histOf(w))) sum[bpm] = (sum[bpm] || 0) + secs;
   const all = Object.entries(sum).map(([bpm, secs]) => [+bpm, secs]);
   const minutes = (from, to) => Math.round(all.reduce((s, [b, secs]) => s + (b >= from && b < to ? secs : 0), 0) / 60);
@@ -99,7 +99,7 @@ function heart(scored, counted) {
   }));
 
   return { thresholds: thr, bands,
-    left: { lifts: counted.filter((w) => w.flat).length, manual: counted.filter((w) => !w.flat && w.source === "manual").length } };
+    left: { silent: measured.filter((w) => !Object.keys(histOf(w)).length).length, manual: counted.length - measured.length } };
 }
 
 /** What each kind of activity has earned, best first. An hour's worth is before the daily cap, so a big day doesn't hide it. */
@@ -121,7 +121,7 @@ function records({ player, scored, bets, today, live, rules }) {
   const mine = bets.filter((b) => b.from_id === player.id || b.to_id === player.id), row = ranking(mine).find((r) => r.id === player.id);
   return {
     weeks, best: best ? { date: best[0], points: best[1].points } : null,
-    longest: of("longest"), streak: of("streak"), active: of("active"), hard: scored.z3, moderate: scored.z2, lifting: scored.strength,
+    longest: of("longest"), streak: of("streak"), active: of("active"), hard: scored.z3, moderate: scored.z2, easy: scored.easy,
     wagers: row ? { won: row.won, lost: row.lost, tied: mine.length - row.won - row.lost, net: row.net } : null,
   };
 }

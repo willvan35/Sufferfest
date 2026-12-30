@@ -77,8 +77,8 @@ function drawBars() {
 function drawHeart() {
   const { heart: h } = data, { left } = h;
   drawBars();
-  const out = [left.lifts && plural(left.lifts, "lift"), left.manual && (left.manual === 1 ? "1 manual entry" : `${fmt(left.manual)} manual entries`)].filter(Boolean).join(" and ");
-  $("#leftout").textContent = [!h.bands.length && "No heart rate from a watch yet.", out && `Not included: ${out}. Lifting scores without heart rate, and manual entries don’t have it.`].filter(Boolean).join(" ");
+  const out = [left.silent && plural(left.silent, "workout") + " with no heart rate", left.manual && (left.manual === 1 ? "1 manual entry" : `${fmt(left.manual)} manual entries`)].filter(Boolean).join(" and ");
+  $("#leftout").textContent = [!h.bands.length && "No heart rate from a watch yet.", out && `Not included: ${out}.`].filter(Boolean).join(" ");
 }
 
 function drawActivity() {
@@ -99,7 +99,7 @@ function drawRecords() {
   $("#best").replaceChildren(...[
     num("Best day", k.best ? fmt(k.best.points) : "0", k.best && short(k.best.date)),
     num("Longest workout", `${fmt(k.longest)} min`), num("Longest streak", plural(k.streak, "day")), num("Active days", fmt(k.active)),
-    num("Hard minutes", fmt(k.hard)), num("Moderate minutes", fmt(k.moderate)), num("Lifting minutes", fmt(k.lifting)),
+    num("Hard minutes", fmt(k.hard)), num("Moderate minutes", fmt(k.moderate)), num("Easy minutes", fmt(k.easy), "That earned points"),
     w && num("Wagers", `${w.net > 0 ? "+" : w.net < 0 ? "−" : ""}${plural(Math.abs(w.net), "token")}`, `${w.won} won, ${w.lost} lost${w.tied ? `, ${w.tied} tied` : ""}`)].filter(Boolean));
 }
 

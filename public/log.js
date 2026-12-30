@@ -1,4 +1,4 @@
-import { $, api, live, copy, el, fmt, niceDate, say, token } from "./common.js";
+import { $, api, live, copy, el, fmt, kindOptions, niceDate, say, token } from "./common.js";
 import { buildPrompt, parsePasted } from "./ai.js";
 const auth = token();
 let data, typing = false, fromAI = null;
@@ -19,7 +19,7 @@ function draw() {
   $("#syncstate").textContent = broken ? last.note : "";
   $("#syncdetail").hidden = !broken;
 
-  if (!$("#mkind").options.length) $("#mkind").append(el("option", { value: "" }, "Pick one"), ...Object.entries(r.kinds).map(([k, v]) => el("option", { value: k }, v)));
+  if (!$("#mkind").options.length) $("#mkind").append(el("option", { value: "" }, "Pick one"), ...kindOptions(r));
   $("#mdate").max = r.today; if (!fromAI) $("#mdate").value ||= r.today;
   worth();
 }
@@ -32,16 +32,18 @@ async function load() {
 }
 
 // Manual entry
-const isFlat = () => data?.rules.flatStrength && $("#mkind").value === "strength";
+const isControl = () => data.rules.strengthControl.includes($("#mkind").value);
 function worth() {
   if (!data) return;
   const r = data.rules, n = (id) => Math.max(0, +$(id).value || 0);
-  const picked = !!$("#mkind").value, show = picked && (isFlat() || typing || !!fromAI);
-  $("#chart").hidden = !picked || isFlat() || typing;
-  $("#typeit").hidden = !!fromAI;
+  const picked = !!$("#mkind").value, show = picked && (typing || !!fromAI), control = isControl(), p = r.pointsPerMinute;
+  $("#control").hidden = !control;
+  $("#control").textContent = `Strength & Control: easy minutes earn points too, up to ${r.easyMinutes} a day.`;
+  $("#chart").hidden = !picked || typing;
+  $("#typeit").hidden = !!fromAI; $("#nochart").hidden = !control || !!fromAI;
   $("#fields").hidden = $("#fields").disabled = !show; // disabled, so a hidden box can't block the button
-  $("#zonebox").hidden = !!isFlat();
-  const pts = isFlat() ? Math.min(n("#mmin"), r.flatStrengthMinutes) : n("#m2") * r.pointsPerMinute.zone2 + n("#m3") * r.pointsPerMinute.zone3;
+  const easy = control ? Math.min(Math.max(0, n("#mmin") - n("#m2") - n("#m3")), r.easyMinutes) : 0;
+  const pts = n("#m2") * p.zone2 + n("#m3") * p.zone3 + easy * p.easy;
   $("#worth").textContent = pts ? `${fmt(pts)} points` : "";
 }
 $("#manual").oninput = (e) => { if (e.target.id === "mkind") say($("#manmsg"), ""); if (e.target.id === "paste") return; worth(); };
@@ -82,7 +84,7 @@ $("#manual").onsubmit = async (e) => {
     if (!file) throw new Error("Add a screenshot of the workout.");
     const { id } = await api("manual", { method: "POST", auth, body: {
       kind: $("#mkind").value, date, start, start_ts: new Date(`${date}T${start}`).getTime() / 1000,
-      minutes: $("#mmin").value, z2: isFlat() ? 0 : $("#m2").value, z3: isFlat() ? 0 : $("#m3").value,
+      minutes: $("#mmin").value, z2: $("#m2").value, z3: $("#m3").value,
       ai: !!fromAI, confidence: fromAI?.confidence, read: fromAI?.read, proof: await shrink(file),
     } });
     e.target.reset(); say($("#pastemsg"), ""); fromAI = null; typing = false;

@@ -1,15 +1,11 @@
 // The prompt people copy into their own AI, and the reader for what it sends back.
 export function buildPrompt({ thresholds: t, rules: r }) {
   const p = r.pointsPerMinute;
-  const cap = r.flatStrength ? `
-- Weight training is different: it doesn't use heart rate. I only need the length of the workout. Put 0 for both zones.` : "";
-  const points = r.flatStrength
-    ? `(zone2 x ${p.zone2}) + (zone3 x ${p.zone3}), or for weight training the duration, up to ${r.flatStrengthMinutes}`
-    : `(zone2 x ${p.zone2}) + (zone3 x ${p.zone3})`;
+  const special = r.strengthControl.map((k) => r.kinds[k]).join(", ");
   return `I'm logging a workout for a fitness competition. I've attached one or more screenshots from my watch or fitness app that show my heart rate over time. Work out how many minutes I spent in each zone.
 
 My zones, for this competition only:
-- Below ${t.zone2} bpm: doesn't count
+- Below ${t.zone2} bpm: easy. Don't count these
 - ${t.zone2} to ${t.zone3 - 1} bpm: zone 2
 - ${t.zone3} bpm and up: zone 3+
 
@@ -17,9 +13,10 @@ How to read it:
 - Use the numbers on the chart's axes. Go through the workout in short, even steps, estimate the average heart rate in each step, and add up the time in each zone.
 - Ignore the zones my app shows, unless their bpm ranges match mine exactly.
 - Leave out pauses and anything after the workout ended.
-- If a stretch sits right on a line, count it in the lower zone.${cap}
+- If a stretch sits right on a line, count it in the lower zone.
+- These activities can also be logged without heart rate: ${special}. If I did one of them and there is no heart rate chart, put 0 for both zones and fill in the rest.
 - Zone 2 plus zone 3+ can't be longer than the workout. Round to whole minutes.
-- Don't guess. If you can't see a heart rate chart with readable numbers, say so and tell me which screenshot to take instead. If one detail is missing, write "unknown" for it.
+- Don't guess. For anything else, if you can't see a heart rate chart with readable numbers, say so and tell me which screenshot to take instead. If one detail is missing, write "unknown" for it.
 
 Today is ${r.today}. My friends can audit this, so accuracy matters more than a high score.
 
@@ -32,7 +29,6 @@ activity: one of ${Object.values(r.kinds).join(", ")}
 duration: whole minutes
 zone2: whole minutes
 zone3: whole minutes
-points: ${points}
 confidence: high, medium or low
 END`;
 }

@@ -1,4 +1,4 @@
-import { $, api, copyOf, keepCopy, daysBetween, el, niceDate, shortName, workoutItem } from "./common.js";
+import { $, api, copyOf, keepCopy, daysBetween, el, kindOptions, niceDate, shortName, workoutItem } from "./common.js";
 
 let pages = 1, busy = false, preOpen = null, mine = new URLSearchParams(location.search).has("mine");
 function heading(date, today) {
@@ -20,7 +20,7 @@ async function change(path, body) {
 const controls = (w, rules) => w.mine && !w.voided && (w.manual
   ? el("button", { class: "textbtn", onclick: () => confirm("Remove this workout?") && change("manual/delete", { id: w.id }) }, "Remove")
   : el("select", { "aria-label": `Activity type for ${w.type} on ${w.date}`, onchange: (e) => change("kind", { id: w.id, kind: e.target.value }) },
-      Object.entries(rules.kinds).map(([k, v]) => el("option", { value: k, selected: k === w.kind }, v))));
+      kindOptions(rules, w.kind)));
 let first = true, last = null; // last: what is on the screen, so a refresh with nothing new leaves it alone
 let taps = 0, saving = Promise.resolve(); // reactions save one at a time, in the order they were tapped
 let everyone = []; // all the players' names, to tell apart two people with the same first name

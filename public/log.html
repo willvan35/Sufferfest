@@ -66,6 +66,7 @@
   <details class="card" id="upload"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Upload a workout</strong><span class="quiet" id="uploadsub">You’ll need a screenshot of it</span></span></summary><div>
     <form id="manual">
     <label for="mkind">What did you do?</label><select id="mkind" required></select>
+    <p id="control" class="quiet" hidden></p>
     <div id="chart" hidden>
       <ol class="steps">
         <li data-watch="apple">On your iPhone, open <strong>Fitness</strong>, tap <strong>Sessions</strong> and pick the workout. Tap <strong>Show More</strong> next to Heart Rate and take a screenshot.</li>
@@ -74,6 +75,7 @@
         <li>Copy the whole answer and paste it here.<label for="paste" class="sr">The AI’s answer</label><textarea id="paste" rows="2"></textarea><p class="msg" id="pastemsg" role="status"></p></li>
       </ol>
       <button type="button" class="textbtn" id="typeit">Type it in instead</button>
+      <p class="quiet" id="nochart" hidden>No heart rate? Type it in with the zones left blank.</p>
     </div>
     <fieldset class="bare" id="fields" hidden disabled>
       <div class="pair"><div><label for="mdate">Date</label><input type="date" id="mdate" required></div><div><label for="mstart">Start time</label><input type="time" id="mstart" required></div></div>

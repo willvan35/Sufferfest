@@ -1,7 +1,7 @@
 // Receives workouts from an Apple Shortcut: JSON with heart rate as one "time,bpm" line per sample.
 import { kindFromText } from "./activity.js";
 import { parseDate } from "./health.js";
-import { histogram } from "./scoring.js";
+import { histogram, isStrengthControl } from "./scoring.js";
 
 // Each error has a short code (bad_time, over_24h, ...) so the phone can tell the cases apart, beside its message.
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -24,10 +24,10 @@ export function parseShortcut(body) {
   const covered = Object.values(hist).reduce((a, b) => a + b, 0);
   // If the start automation didn't run, the saved start is from an earlier workout and this would take in the hours between.
   // A watch reads heart rate every few seconds in a workout, but only every few minutes the rest of the day.
-  if (length > (kind === "strength" ? 4 : 3) * 3600 && covered < length / 2)
+  if (length > (isStrengthControl(kind) ? 4 : 3) * 3600 && covered < length / 2)
     throw fail("stale_start", `That is ${mins(length)} minutes, with heart rate for only ${mins(covered)}. The saved start time is probably old.`);
-  // Weight training scores without heart rate, so a lift is kept even with none
-  if (kind !== "strength" && !Object.keys(hist).length) throw fail("no_heart_rate", "No heart rate arrived for that time.");
+  // Strength & Control scores without heart rate, so it is kept even with none
+  if (!isStrengthControl(kind) && !Object.keys(hist).length) throw fail("no_heart_rate", "No heart rate arrived for that time.");
   return {
     ext_id: "shortcut:" + start.t, source: "shortcut", kind, title: "",
     local_date: start.date, start_ts: start.t, end_ts: end.t, hist,

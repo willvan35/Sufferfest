@@ -26,8 +26,11 @@ export function dateRange(a, b) {
   return Array.from({ length: daysBetween(a, b) + 1 }, (_, i) => new Date(+utc(a) + i * 864e5).toISOString().slice(0, 10));
 }
 /** Plain words first, the exact zone in parentheses. */
-export const MODERATE = "Moderate (zone\u00a02)", HARD = "Hard (zone\u00a03+)";
+export const EASY = "Easy (below zone\u00a02)", MODERATE = "Moderate (zone\u00a02)", HARD = "Hard (zone\u00a03+)";
 export const zoneText = (z2, z3) => `${MODERATE}: ${z2} to ${z3 - 1} bpm. ${HARD}: ${z3}+ bpm.`;
+/** The activity menu, under headings, so it's plain which ones are Strength & Control. */
+export const kindOptions = (r, picked) => r.groups.map(([name, list]) =>
+  el("optgroup", { label: name }, list.map((k) => el("option", { value: k, selected: k === picked }, r.kinds[k]))));
 /** When the contest closes on its last day, in its own time zone, such as "5:00 PM". */
 export const closeTime = (r) => new Date(r.closesAt).toLocaleTimeString("en-US", { timeZone: r.timezone, hour: "numeric", minute: "2-digit" });
 export const isOver = (r) => Date.now() >= Date.parse(r.closesAt);
@@ -150,16 +153,13 @@ function math(w, r) {
   const p = r.pointsPerMinute, lines = [], why = [];
   const line = (label, counted, had, rate) => lines.push(el("tr", {},
     el("td", {}, label), el("td", {}, `${counted < had ? `${counted} of ${had}` : had} min × ${rate}`), el("td", {}, fmt(counted * rate))));
-  if (w.strength) line("Weight training", w.countStrength, w.minutes, 1);
-  else {
-    line(`${HARD}, ${w.zones.zone3}+ bpm`, w.count3, w.z3, p.zone3);
-    line(`${MODERATE}, ${w.zones.zone2} to ${w.zones.zone3 - 1} bpm`, w.count2, w.z2, p.zone2);
-    const easy = w.minutes - w.z2 - w.z3;
-    if (easy > 0) line("Easy (below zone 2)", easy, easy, 0);
-  }
-  const lost = w.strength ? w.minutes - w.countStrength : w.z2 + w.z3 - w.count2 - w.count3;
-  if (lost && w.strength && !w.dayCapped) why.push(`${r.flatStrengthMinutes}-minute daily limit for lifting.`);
-  else if (lost) why.push(`${lost} min over the ${capFor(w.date, r) / 60}-hour daily cap${w.strength ? ` or ${r.flatStrengthMinutes}-minute lifting limit` : ""}.`);
+  line(`${HARD}, ${w.zones.zone3}+ bpm`, w.count3, w.z3, p.zone3);
+  line(`${MODERATE}, ${w.zones.zone2} to ${w.zones.zone3 - 1} bpm`, w.count2, w.z2, p.zone2);
+  if (w.easy > 0) w.control ? line(EASY, w.countEasy, w.easy, p.easy) : line(EASY, w.easy, w.easy, 0);
+  const lost = w.z2 + w.z3 - w.count2 - w.count3, lostEasy = w.control ? w.easy - w.countEasy : 0;
+  const cap = `${capFor(w.date, r) / 60}-hour daily cap`, limit = `${r.easyMinutes}-minute daily limit for easy minutes`;
+  if (lost) why.push(`${lost} min over the ${cap}.`);
+  if (lostEasy) why.push(`${lostEasy} easy min over the ${limit}${w.dayCapped ? ` or the ${cap}` : ""}.`);
   if (w.dayPoints !== w.points) why.push(`Day total: ${fmt(w.dayPoints)}.`);
   return el("div", {},
     el("table", { class: "math" }, el("tbody", {}, lines), el("tfoot", {}, el("tr", {}, el("td", { colspan: 2 }, "Points"), el("td", {}, fmt(w.points))))),

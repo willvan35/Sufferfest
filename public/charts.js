@@ -94,7 +94,7 @@ let split = "zones"; // or "kinds"
 function partsOf(players) {
   if (split === "zones") {
     const rate = data.rules.pointsPerMinute, part = (name, color, minutes, per) => ({ name, color, of: (p) => minutes(p) * per, sum: (p) => `${fmt(minutes(p))} min × ${per} = ` });
-    return [part(HARD, "var(--e4)", (p) => p.z3, rate.zone3), part(MODERATE, "var(--e3)", (p) => p.z2, rate.zone2), part("Weight training", "var(--e2)", (p) => p.strength, 1)];
+    return [part(HARD, "var(--e4)", (p) => p.z3, rate.zone3), part(MODERATE, "var(--e3)", (p) => p.z2, rate.zone2), part("Easy (Strength & Control)", "var(--e2)", (p) => p.easy, rate.easy)];
   }
   const from = (p, k) => Object.values(p.days).reduce((s, d) => s + (d.by?.[k] || 0), 0), group = (k) => players.reduce((s, p) => s + from(p, k), 0);
   return Object.entries(data.rules.kinds).map(([k, name]) => ({ name, of: (p) => from(p, k), all: group(k) }))
@@ -126,7 +126,7 @@ function drawMix(players) {
   // Zones fit side by side. There can be too many activities for that, so each gets a row.
   const table = (heads, body) => el("table", {}, el("thead", {}, el("tr", {}, heads.map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, body));
   $("#mixtable").replaceChildren(zones
-    ? table(["Player", "Hard", "Moderate", "Lifting"], players.map((p) => el("tr", {}, el("td", {}, p.name), parts.map((k) => el("td", {}, fmt(k.of(p)))))))
+    ? table(["Player", "Hard", "Moderate", "Easy"], players.map((p) => el("tr", {}, el("td", {}, p.name), parts.map((k) => el("td", {}, fmt(k.of(p)))))))
     : table(["Player", "Activity", "Points"], rows.flatMap(({ p, has }) => has.map((k, i) => el("tr", {}, el("td", {}, i ? el("span", { class: "sr" }, p.name) : p.name), el("td", {}, k.name), el("td", {}, fmt(k.points)))))));
 }
 

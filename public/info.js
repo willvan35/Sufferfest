@@ -1,4 +1,5 @@
-import { $, api, closeTime, el, fmt, niceDate, plural, zoneText } from "./common.js";
+import { $, api, closeTime, EASY, el, fmt, HARD, MODERATE, niceDate, plural, zoneText } from "./common.js";
+import { EXAMPLES, workOut } from "./examples.js";
 import { heartHelp } from "./heart.js";
 import { parseTerms, termsText } from "./terms.js";
 
@@ -16,7 +17,7 @@ const day = (d) => niceDate(d, { month: "long", day: "numeric" });
 function about(r) {
   return [
     p(`${r.title} is a month-long competition among friends to see who puts in the most work. It runs from ${day(r.start)} to ${day(r.end)}.`),
-    p("You earn points for time spent working out with your heart rate up. Any activity counts. Harder minutes are worth more, and the zones are set to your own heart, so a beginner and a marathoner earn points for the same effort, not the same speed."),
+    p(`You earn points for every minute your heart rate is up, whatever the activity. Harder minutes are worth more. Lifting, Pilates, yoga and barre earn points for easy minutes too, up to ${r.easyMinutes} a day. The zones are set to your own heart, so a beginner and a marathoner earn points for the same effort, not the same speed.`),
     p("Most points at the end wins."),
     el("h3", {}, "The short version"),
     el("ol", { class: "steps" },
@@ -36,7 +37,7 @@ function posting(r) {
   return [
     p("There are two ways to post. Syncing is recommended: it takes a few steps to set up and costs about $5 for 3 months, paid to RunGap, then it posts your workouts for you. Adding a workout yourself is free and takes a minute or two each time."),
     el("h3", {}, "Before anything else"),
-    steps("Record every workout on your Apple Watch or Garmin. A chest strap is fine if it’s paired to one of them. Without heart rate, only weight training can score.", "Start the recording when you start and stop it when you stop.", "Pick the right activity on your watch, especially for weight training, which is scored differently."),
+    steps("Record every workout on your Apple Watch or Garmin. A chest strap is fine if it’s paired to one of them. Without heart rate, only lifting, Pilates, yoga and barre can score.", "Start the recording when you start and stop it when you stop.", "Pick the right activity on your watch, especially for lifting, Pilates, yoga and barre, which are scored differently."),
     el("h3", {}, "Sync with RunGap"),
     p("RunGap is a paid iPhone app that reads your workouts from Apple Health or Garmin and sends them here."),
     steps("Install RunGap and start its Quarterly Swag Bag, which sending needs. You pay RunGap through the App Store, not this site or the organizer. It’s $4.99 in the US and renews every 3 months until you cancel it.",
@@ -53,7 +54,7 @@ function posting(r) {
       "Copy the whole answer and paste it into the box on the Log page. The form fills itself in.",
       "Compare the numbers with your chart. AI misreads charts sometimes, and the numbers are yours once you add them.",
       "Attach the screenshot and add the workout."),
-    p("Manual workouts are marked for everyone to see. Every one needs a screenshot, even if you type the numbers in. For weight training, show the date, start time and length."),
+    p("Manual workouts are marked for everyone to see. Every one needs a screenshot, even if you type the numbers in. For lifting, Pilates, yoga or barre with no heart rate chart, show the date, start time and length, and leave the zones blank."),
     el("h3", {}, "Common questions"),
     ask("My workout hasn’t shown up", p("Open RunGap, since iPhones don’t always let apps run in the background. If it’s in RunGap but not here, share it to Webhook by hand. Your Log page says what went wrong with the last upload. If nothing works, add it manually. If it syncs later, only the synced copy counts.")),
     ask("It came through with no heart rate", p("Check that RunGap is allowed to read heart rate in the Health app’s settings, then share it again. If your watch has the chart, add the workout manually from a screenshot.")),
@@ -67,8 +68,12 @@ function posting(r) {
   ];
 }
 
+const WHAT = {
+  strength: "weights, machines, bands, kettlebells, bodyweight strength and core",
+  pilates: "mat or reformer", yoga: "any style", barre: "any class or workout",
+};
 function points(r) {
-  const z = r.pointsPerMinute, wd = r.capMinutes.weekday, we = r.capMinutes.weekend, lift = r.flatStrengthMinutes, pct = (x) => Math.round(x * 100) + "%";
+  const z = r.pointsPerMinute, wd = r.capMinutes.weekday, we = r.capMinutes.weekend, lim = r.easyMinutes, pct = (x) => Math.round(x * 100) + "%";
   const max = el("input", { id: "c-max", type: "number", inputmode: "numeric", value: 190 }), rest = el("input", { id: "c-rest", type: "number", inputmode: "numeric", value: 55 }), out = el("p", { class: "state", role: "status" });
   const calc = () => {
     const a = +max.value, b = +rest.value;
@@ -79,28 +84,47 @@ function points(r) {
   max.oninput = rest.oninput = calc; calc();
   // Two worked days, using whatever the rules currently say
   const a3 = 29, a2 = 10, run3 = 60, ride2 = 90, room = Math.max(0, wd - run3), got2 = Math.min(ride2, room);
+  const special = r.strengthControl, both = Math.min(70, lim);
   return [
-    table(["Each minute in", "Earns"], [
-      ["Easy (below zone 2)", "0"], ["Moderate (zone 2)", plural(z.zone2, "point")], ["Hard (zone 3+)", plural(z.zone3, "point")],
-      [`Weight training, any heart rate, first ${lift} minutes a day`, "1 point"]]),
+    p("Every minute of a workout is easy, moderate or hard, depending on your heart rate. Find the minute, find the points."),
+    table(["Each minute", "Strength & Control", "Everything else"], [
+      [HARD, plural(z.zone3, "point"), plural(z.zone3, "point")], [MODERATE, plural(z.zone2, "point"), plural(z.zone2, "point")],
+      [EASY, `${plural(z.easy, "point")}*`, "0"]]),
+    el("p", { class: "quiet" }, `* For the first ${lim} easy minutes a day.`),
+    el("h3", {}, "What’s in Strength & Control?"),
+    el("ul", {}, special.map((k) => el("li", {}, el("strong", {}, r.kinds[k]), WHAT[k] ? `: ${WHAT[k]}` : ""))),
+    p("That’s the whole list. These can be brutal without raising your heart rate, so the easy minutes count too."),
+    ask("What’s in everything else?", el("ul", {}, r.groups.filter(([, list]) => !special.includes(list[0])).map(([name, list]) => el("li", {}, el("strong", {}, name), `: ${list.map((k) => r.kinds[k]).join(", ")}`))),
+      p("Stretching, mobility, foam rolling, tai chi and physical therapy exercises go here, not in Strength & Control.")),
+    el("h3", {}, "Examples"),
+    ...[[true, "Strength & Control"], [false, "Everything else"]].map(([control, title]) => example(p(title),
+      table(null, EXAMPLES.map((x) => [x, workOut(x, r)]).filter(([, w]) => w.control === control).map(([x, w]) => [[x.what, el("span", { class: "sum" }, w.sum)], el("strong", {}, fmt(w.points))])))),
+    el("h3", {}, `The ${lim}-minute easy limit`),
+    p(`Easy minutes in Strength & Control stop earning after ${lim} a day. It’s one limit for the whole day, not one per workout.`),
+    example(p("Lifting in the morning, yoga at night"), table(["", "Easy", "Counts", "Points"],
+      [["Lifting", "30 min", `${Math.min(30, lim)} min`, fmt(Math.min(30, lim) * z.easy)], ["Yoga", "40 min", `${both - Math.min(30, lim)} min`, fmt((both - Math.min(30, lim)) * z.easy)]], ["Day", "70 min", `${both} min`, fmt(both * z.easy)])),
+    p("Moderate and hard minutes don’t use up the limit. They keep earning, however long you go."),
     el("h3", {}, "Your zones"),
     p(`Zones come from the gap between your resting and max heart rate. Zone 2 starts ${pct(r.zone2From)} of the way up, and zone 3 starts ${pct(r.zone3From)} of the way up. Your watch’s own zones may be different, and they don’t count here.`),
     el("div", { class: "example" }, el("div", { class: "pair" }, el("div", {}, el("label", { for: "c-max" }, "Max heart rate"), max), el("div", {}, el("label", { for: "c-rest" }, "Resting heart rate"), rest)), out),
     el("details", { class: "ask", id: "heart" }, el("summary", {}, "How do I find my heart rates?"), el("div", {}, heartHelp())),
     el("h3", {}, "One workout"),
-    p("Each minute gets the average heart rate for that minute, which puts it in a zone. Pauses don’t count. Then the workout is rounded to whole minutes and added up."),
+    p("Each minute gets the average heart rate for that minute, which puts it in a zone. Pauses don’t count, except as easy minutes in Strength & Control. Then the workout is rounded to whole minutes and added up."),
     example(p("A 45-minute run"), table(null, [["Hard (zone 3+)", `${a3} min × ${z.zone3}`, fmt(a3 * z.zone3)], ["Moderate (zone 2)", `${a2} min × ${z.zone2}`, fmt(a2 * z.zone2)], ["Easy (below zone 2)", `${45 - a3 - a2} min × 0`, "0"]], ["Points", "", fmt(a3 * z.zone3 + a2 * z.zone2)])),
     el("h3", {}, "The daily cap"),
-    p(`Up to ${wd / 60} hours a day count on weekdays, and ${we / 60} hours on Saturdays and Sundays${r.extraWeekendDays.length ? `, plus ${r.extraWeekendDays.map(day).join(" and ")}` : ". Holidays on a weekday get the weekday cap"}. It covers the whole day, with all your workouts pooled together. Minutes easier than zone 2 don’t use any of it up.`),
-    p("If you go over, your best minutes are kept: zone 3+ first, then zone 2, then weight training. It doesn’t matter what order you did them in."),
+    p(`Up to ${wd / 60} hours a day count on weekdays, and ${we / 60} hours on Saturdays and Sundays${r.extraWeekendDays.length ? `, plus ${r.extraWeekendDays.map(day).join(" and ")}` : ". Holidays on a weekday get the weekday cap"}. It covers the whole day, with all your workouts pooled together. Easy minutes only use it up when they earn points.`),
+    p("If you go over, your best minutes are kept: zone 3+ first, then zone 2, then easy minutes. It doesn’t matter what order you did them in."),
     example(p("A weekday with an easy ride in the morning and a hard run at night"),
       table(["", "In zone", "Counts", "Points"], [["Ride, moderate (zone 2)", `${ride2} min`, `${got2} min`, fmt(got2 * z.zone2)], ["Run, hard (zone 3+)", `${run3} min`, `${run3} min`, fmt(run3 * z.zone3)]], ["Day", `${ride2 + run3} min`, `${run3 + got2} min`, fmt(run3 * z.zone3 + got2 * z.zone2)]),
       p(`Before the run, the ride was worth ${ride2 * z.zone2}. The run pushed some of it out, but the day still went up.`)),
-    el("h3", {}, "Weight training"),
-    p(`Lifting earns 1 point a minute at any heart rate, for up to ${lift} minutes a day, rest between sets included. Those minutes also count toward the daily cap. Two lifts in a day share the ${lift} minutes.`),
     el("h3", {}, "It all adds up"),
     p("Workouts add up to the day’s tile on the leaderboard, and the tiles add up to the total. Tap any workout in the feed to see its math. On the leaderboard, a brighter tile means more points, a clipped corner means the day includes a manual workout, and gaps separate the weeks."),
     el("h3", {}, "Common questions"),
+    ask("Does rest between sets count?", p("Yes, as easy minutes, for normal rests. Stop the recording when you’re done.")),
+    ask("I did Pilates and my heart rate got high", p(`Then you earn more. Hard minutes are worth ${z.zone3} in Pilates, the same as in a run, and they don’t use up the ${lim}.`)),
+    ask("My watch lost my heart rate partway", p("In Strength & Control, the missing minutes count as easy. In anything else, they don’t count.")),
+    ask("My class was a mix", p("Pick whatever took up most of the time. If you recorded the parts separately, each one is scored as what it was.")),
+    ask("My activity isn’t on the list", p("Pick the closest one, or Other workout. It scores on heart rate like everything else.")),
     ask("Why did a workout’s points go down?", p("You added a harder workout on the same day and went over the cap, so it took some of the minutes. Your day’s total didn’t go down.")),
     ask("I worked out past midnight. Which day is it?", p("The day you started. The whole workout counts for that day and its cap.")),
     ask("I wore two devices", p("The same session counts once. A synced copy beats a manual one.")),
@@ -118,6 +142,7 @@ function terms(r) {
   const body = el("div", { id: "termtext" }, articles.map((a) => el("section", { id: { "Tokens are worthless": "tokens", "Wager dates": "wagerdates" }[a.title] }, // the Wagers page links here
 
     el("h3", { id: "a" + a.n }, `${a.n}. ${a.title}`),
+    a.short && el("p", { class: "short" }, el("strong", {}, "In short: "), a.short),
     a.clauses.map((c) => el("div", { class: "clause", id: "c" + c.n },
       el("a", { href: "#c" + c.n, "aria-label": `Link to clause ${c.n}` }, c.n),
       el("div", {}, el("p", {}, linked(c.text)), c.subs.length > 0 && el("ol", {}, c.subs.map((s) => el("li", {}, linked(s))))))))));
@@ -136,6 +161,7 @@ function terms(r) {
   } });
   return [
     p(`Version ${r.termsVersion}. ${articles.length} articles, ${count} clauses. Tap a clause number to get a link to it, for use in arguments.`),
+    p("Each part starts with a one-line summary. The numbered clauses under it are the full rules."),
     el("label", { for: "termsearch" }, "Search the terms"), search, found, toc, body,
   ];
 }

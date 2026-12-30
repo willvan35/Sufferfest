@@ -30,7 +30,7 @@ function ago(ts) {
 
 function detail(p, r, earned) {
   const parts = [`${fmt(p.z3)} min hard`, `${fmt(p.z2)} moderate`];
-  if (r.flatStrength) parts.push(`${fmt(p.strength)} lifting`);
+  if (p.easy) parts.push(`${fmt(p.easy)} easy (Strength & Control)`);
   return el("div", { class: "detail", id: "d" + p.id },
     p.goal && el("p", { class: "goal" }, el("span", { class: "quiet" }, "January goal"), p.goal),
     earned.length > 0 && el("div", { class: "earned" }, earned.map((b) => badge(b, true))),

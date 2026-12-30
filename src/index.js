@@ -1,6 +1,6 @@
 import { RULES } from "./rules.js";
-import { SCORING_VERSION, scorePlayer, thresholds } from "./scoring.js";
-import { KINDS, isKind } from "./activity.js";
+import { SCORING_VERSION, isStrengthControl, scorePlayer, thresholds } from "./scoring.js";
+import { KINDS, isKind, kindGroups } from "./activity.js";
 import { parseHealthExport } from "./health.js";
 import { openFit, parseFit } from "./fit.js";
 import { credentials, parseDelivery, signatureOk } from "./rungap.js";
@@ -114,19 +114,19 @@ const logSync = (env, player, ok, note) =>
 
 // What people can tap under a workout in the feed. Only for fun: none of them flags or changes anything.
 const REACTIONS = { fire: ["🔥", "Fire"], skull: ["💀", "Dead"], cap: ["🧢", "Cap, I don’t believe you"] };
-const publicRules = () => ({ ...RULES, today: today(), kinds: KINDS, reactions: REACTIONS });
+const publicRules = () => ({ ...RULES, today: today(), kinds: KINDS, groups: kindGroups(RULES), reactions: REACTIONS });
 const inMonth = (w) => w.local_date >= RULES.start && w.local_date <= RULES.end;
 
 /** What anyone can see about a workout. Everything needed to settle an argument. */
 const describe = (thr) => (w) => ({
   id: w.ext_id, source: w.source, kind: w.kind, type: KINDS[w.kind], date: w.local_date,
-  start: w.start_ts, minutes: w.minutes, z2: w.z2, z3: w.z3, strength: w.flat, zones: thr,
+  start: w.start_ts, minutes: w.minutes, z2: w.z2, z3: w.z3, easy: w.easy, control: w.control, zones: thr,
   // What counted after the daily cap. points = these minutes times their rate.
-  count2: w.count2, count3: w.count3, countStrength: w.countStrength, points: w.points,
+  count2: w.count2, count3: w.count3, countEasy: w.countEasy, points: w.points,
   dayPoints: w.dayPoints, dayCapped: w.dayCapped,
   manual: w.source === "manual", note: w.note, proof: w.proof_id, entered: w.created_at,
   typeWas: w.kind_override && w.kind_override !== w.device_kind ? KINDS[w.device_kind] : null,
-  noHeartRate: !w.flat && w.source !== "manual" && w.hist === "{}",
+  noHeartRate: w.source !== "manual" && w.hist === "{}",
   duplicate: w.duplicate, voided: w.voided, counted: inMonth(w),
 });
 
@@ -220,10 +220,9 @@ async function saveManual(req, env) {
   if (!isKind(b.kind)) throw new Problem(400, "Pick an activity.");
   const minutes = Math.round(Number(b.minutes));
   if (!(minutes >= 1 && minutes <= 1440)) throw new Problem(400, "Enter how many minutes the workout lasted.");
-  const flat = RULES.flatStrength && b.kind === "strength";
   const z2 = Math.round(Number(b.z2 || 0)), z3 = Math.round(Number(b.z3 || 0));
   if (!(z2 >= 0 && z3 >= 0)) throw new Problem(400, "Minutes can't be negative.");
-  if (!flat && z2 + z3 === 0) throw new Problem(400, "Enter your moderate or hard minutes.");
+  if (!isStrengthControl(b.kind) && z2 + z3 === 0) throw new Problem(400, "Enter your moderate or hard minutes.");
   if (z2 + z3 > minutes) throw new Problem(400, "Moderate and hard minutes can't add up to more than the workout.");
 
   // The browser sends the exact start; it must agree with the date and time on the form.
@@ -238,7 +237,7 @@ async function saveManual(req, env) {
   const proof_id = random(16);
   await env.DB.prepare("INSERT INTO proofs (id, player_id, jpeg, created_at) VALUES (?,?,?,?)")
     .bind(proof_id, player.id, jpeg, now()).run();
-  const changes = b.ai ? changesFrom(b.read, { ...b, minutes, z2, z3 }, flat) : "";
+  const changes = b.ai ? changesFrom(b.read, { ...b, minutes, z2, z3 }) : "";
   const confidence = ["high", "medium", "low"].includes(b.confidence) ? b.confidence : null;
   const note = b.ai
     ? `Read from a screenshot by AI${confidence ? `, ${confidence} confidence` : ""}${changes}`
@@ -252,14 +251,14 @@ async function saveManual(req, env) {
 }
 
 /** What someone changed after the AI filled in the form, such as ", then edited by hand: hard minutes 45 → 47". */
-function changesFrom(read, entry, flat) {
+function changesFrom(read, entry) {
   if (!read || typeof read !== "object") return entry.edited ? ", then edited by hand" : ""; // a page loaded before this existed
   const day = (v) => /^\d{4}-\d\d-\d\d$/.test(v) ? `${+v.slice(5, 7)}/${+v.slice(8)}` : null;
   const clock = (v) => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(v); return m && `${m[1] % 12 || 12}:${m[2]} ${m[1] < 12 ? "AM" : "PM"}`; };
   const whole = (v) => /^\d{1,4}$/.test(v) ? String(+v) : null;
   const edited = [], added = [];
   for (const [key, name, show] of [["date", "date", day], ["start", "start time", clock], ["minutes", "length", whole],
-    ...(flat ? [] : [["z2", "moderate minutes", whole], ["z3", "hard minutes", whole]])]) {
+    ["z2", "moderate minutes", whole], ["z3", "hard minutes", whole]]) {
     const was = show(String(read[key] ?? "")), is = show(String(entry[key]));
     if (was == null) added.push(name);
     else if (was !== is) edited.push(`${name} ${was} → ${is}`);
@@ -707,7 +706,7 @@ async function rungap(req, env, url) {
   }
   await env.DB.batch([saveWorkout(env, player, w), touch(env, player.id)]);
   await keepDetail();
-  await logSync(env, player, true, `${KINDS[w.kind]} on ${w.local_date}${w.kind !== "strength" && JSON.stringify(w.hist) === "{}" ? ", but with no heart rate" : ""}`);
+  await logSync(env, player, true, `${KINDS[w.kind]} on ${w.local_date}${JSON.stringify(w.hist) === "{}" ? ", but with no heart rate" : ""}`);
   return json({ ok: true });
 }
 

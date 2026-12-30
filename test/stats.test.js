@@ -37,7 +37,7 @@ test("what most says is what scoring would give", () => {
 test("activities: most points first, and the best rate needs half an hour", () => {
   const a = stats("2027-01-20", [w("2027-01-18", { 140: 60 }), w("2027-01-17", { 140: 60 }), w("2027-01-16", { 160: 40 }, { kind: "row" }),
     w("2027-01-15", { 160: 10 }, { kind: "hiit" }), lift("2027-01-14", 60), w("2027-01-13", { 100: 60 }, { kind: "walk" })]).activities;
-  assert.deepEqual(a.list.map((x) => [x.kind, x.workouts, x.points, x.hourly]), [["run", 2, 120, 60], ["row", 1, 80, 120], ["strength", 1, 30, 30], ["hiit", 1, 20, 120]]);
+  assert.deepEqual(a.list.map((x) => [x.kind, x.workouts, x.points, x.hourly]), [["run", 2, 120, 60], ["row", 1, 80, 120], ["strength", 1, 45, 45], ["hiit", 1, 20, 120]]);
   assert.equal(a.fastest, "row");
   // The cap lowers what a workout earned, not what the activity is worth an hour
   assert.deepEqual(stats("2027-01-20", [w("2027-01-18", { 160: 180 })]).activities.list[0], { kind: "run", workouts: 1, minutes: 180, points: 240, hourly: 120 });
@@ -53,11 +53,11 @@ test("a stray high reading doesn't stretch the chart", () => {
   assert.ok(bands.length < 20);
   assert.equal(bands.at(-1).minutes, 2);
 });
-test("voided, duplicate, manual, lifting and practice workouts stay out of the chart", () => {
+test("voided, duplicate, manual, silent and practice workouts stay out of the chart", () => {
   const s = stats("2027-01-20", [w("2027-01-18", { 160: 30 }), w("2027-01-18", { 150: 29 }), w("2027-01-17", { 160: 40 }, { voided: "no" }),
     w("2026-12-28", { 160: 40 }), lift("2027-01-19", 30), w("2027-01-16", {}, { source: "manual", manual_z2: 5, manual_z3: 20, mins: 30 })]);
   assert.equal(s.heart.bands.reduce((a, b) => a + b.minutes, 0), 30);
-  assert.deepEqual(s.heart.left, { lifts: 1, manual: 1 });
+  assert.deepEqual(s.heart.left, { silent: 1, manual: 1 });
   assert.equal(s.workouts, 3);
 });
 test("the chase: the nearest person each way", () => {

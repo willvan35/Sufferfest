@@ -185,6 +185,8 @@ summary::-webkit-details-marker { display: none; }
 #termtext h3 { font-size: 1.15rem; margin: 2.25rem 0 .5rem; scroll-margin-top: 1rem; }
 .clause { display: grid; grid-template-columns: 3.1rem 1fr; margin: .65rem 0; font-size: .95rem; scroll-margin-top: 1rem; } .clause > a { color: var(--dim); text-decoration: none; font-variant-numeric: tabular-nums; }
 .clause ol { list-style: lower-alpha; margin: .3rem 0 0; padding-left: 1.4rem; } .clause li { margin: .2rem 0; } .clause li::marker { color: var(--dim); } .clause p { margin: 0; }
+.short { margin: 0 0 1rem; padding: .7rem .9rem; background: var(--raise); border-radius: 10px; font-size: .95rem; } .sum { display: block; font-size: .85rem; color: var(--dim); }
+#info ul { padding-left: 1.2rem; } #info ul li { margin: .35rem 0; }
 .clause:target { background: var(--raise); box-shadow: 0 0 0 .6rem var(--raise); border-radius: 4px; }
 .toc { columns: 2; column-gap: 1.5rem; padding-left: 1.6rem; font-size: .92rem; } .toc li { margin: .2rem 0; break-inside: avoid; } .toc li::marker { color: var(--dim); }
 

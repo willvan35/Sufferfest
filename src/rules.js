@@ -13,9 +13,10 @@ export const RULES = {
   // leaderboard. January 1 to 3 only count toward whole-month wagers.
   wagerWeeks: [["2027-01-04", "2027-01-10"], ["2027-01-11", "2027-01-17"], ["2027-01-18", "2027-01-24"], ["2027-01-25", "2027-01-31"]],
   // Recorded when someone joins. Raise it if you change what the terms mean.
-  termsVersion: "1.1",
+  termsVersion: "1.2",
 
-  pointsPerMinute: { zone2: 1, zone3: 2 },
+  // easy is anything below zone 2. It only earns points in Strength & Control, below.
+  pointsPerMinute: { easy: 1, zone2: 1, zone3: 2 },
 
   // Daily cap on minutes that count. Your highest-scoring minutes count first.
   capMinutes: { weekday: 120, weekend: 240 },
@@ -28,8 +29,9 @@ export const RULES = {
   zone2From: 0.6,
   zone3From: 0.7,
 
-  // Weight training scores 1 point a minute at any heart rate, up to this many minutes a day.
-  // Set flatStrength to false to score it on heart rate like everything else.
-  flatStrength: true,
-  flatStrengthMinutes: 30,
+  // Strength & Control: hard work that doesn't always raise the heart rate. Easy minutes count too, up to
+  // this many a day across all of it. Zone 2 and up score like any other activity and don't use up the limit.
+  // The names are from KINDS in activity.js. The menus, the Info page and the terms all follow this list.
+  strengthControl: ["strength", "pilates", "yoga", "barre"],
+  easyMinutes: 45,
 };

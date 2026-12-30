@@ -62,14 +62,18 @@ export function zoneSeconds(w, thr) {
   return { z2, z3 };
 }
 
+/** Strength & Control scores its easy minutes too. See rules.js. */
+export const isStrengthControl = (kind, rules = RULES) => rules.strengthControl.includes(kind);
+
 /** Bump when the scoring code itself changes, so saved scores are worked out again. */
-export const SCORING_VERSION = 5;
+export const SCORING_VERSION = 6;
 
 /**
  * Score one player's workouts. Everything is in whole minutes and everything adds up:
  * a workout's counted minutes make its points, workouts add up to the day, days to the total.
  *
- * When a day goes over the cap, zone 3+ minutes count first, then zone 2, then weight training.
+ * When a day goes over the cap, zone 3+ minutes count first, then zone 2, then easy minutes
+ * of Strength & Control, which also have a limit of their own.
  * Within each of those, the day's earlier workouts count first.
  */
 export function scorePlayer(player, workouts, rules = RULES) {
@@ -78,20 +82,23 @@ export function scorePlayer(player, workouts, rules = RULES) {
   const inMonth = (w) => w.local_date >= rules.start && w.local_date <= rules.end;
   const scored = workouts.map((w) => {
     const kind = w.kind_override || w.kind;
-    const flat = !!rules.flatStrength && kind === "strength";
+    const control = isStrengthControl(kind, rules);
     const z = zoneSeconds(w, thr);
     const minutes = Math.round((w.end_ts - w.start_ts) / 60);
     // Round the two zones together, so they never add up to more than the workout
     const z3 = Math.round(z.z3 / 60), z2 = Math.round((z.z2 + z.z3) / 60) - z3;
-    const worth = flat ? Math.min(minutes, rules.flatStrengthMinutes) : z2 * p.zone2 + z3 * p.zone3;
-    return { ...w, kind, flat, minutes, z2, z3, worth, duplicate: false, count2: 0, count3: 0, countStrength: 0, points: 0 };
+    // Everything below zone 2, including rests and minutes with no heart rate
+    const easy = Math.max(0, minutes - z2 - z3);
+    const worth = z2 * p.zone2 + z3 * p.zone3 + (control ? Math.min(easy, rules.easyMinutes) * p.easy : 0);
+    return { ...w, kind, control, minutes, easy, z2, z3, worth, duplicate: false, count2: 0, count3: 0, countEasy: 0, points: 0 };
   });
 
-  // The same session from two places counts once. A device beats a manual entry, a weight
-  // training label beats any other, and after that the higher score wins.
-  const rank = (w) => (inMonth(w) ? 4 : 0) + (w.source !== "manual" && w.worth > 0 ? 2 : 0) + (w.flat ? 1 : 0);
+  // The same session from two places counts once. A device that measured heart rate beats a manual entry,
+  // then the higher score wins, and a device wins a tie.
+  const measured = (w) => w.source !== "manual" && w.worth > 0 && !["{}", undefined].includes(typeof w.hist === "string" ? w.hist : JSON.stringify(w.hist));
+  const rank = (w) => (inMonth(w) ? 2 : 0) + (measured(w) ? 1 : 0);
   const kept = [];
-  for (const w of [...scored].sort((a, b) => rank(b) - rank(a) || b.worth - a.worth)) {
+  for (const w of [...scored].sort((a, b) => rank(b) - rank(a) || b.worth - a.worth || (a.source === "manual") - (b.source === "manual"))) {
     if (w.voided) continue;
     w.duplicate = kept.some((k) => {
       const overlap = Math.min(k.end_ts, w.end_ts) - Math.max(k.start_ts, w.start_ts);
@@ -102,35 +109,35 @@ export function scorePlayer(player, workouts, rules = RULES) {
   }
 
   const days = {};
-  let total = 0, z2 = 0, z3 = 0, strength = 0;
+  let total = 0, z2 = 0, z3 = 0, easy = 0;
   kept.sort((a, b) => a.start_ts - b.start_ts);
   for (const [date, list] of Map.groupBy(kept, (w) => w.local_date)) {
     let left = isWeekend(date, rules) ? rules.capMinutes.weekend : rules.capMinutes.weekday;
-    let lifting = rules.flatStrengthMinutes;
+    let easyLeft = rules.easyMinutes;
     const take = (want) => { const got = Math.min(want, left); left -= got; return got; };
-    for (const w of list) if (!w.flat) w.count3 = take(w.z3);
-    for (const w of list) if (!w.flat) w.count2 = take(w.z2);
-    for (const w of list) if (w.flat) { w.countStrength = take(Math.min(w.minutes, lifting)); lifting -= w.countStrength; }
+    for (const w of list) w.count3 = take(w.z3);
+    for (const w of list) w.count2 = take(w.z2);
+    for (const w of list) if (w.control) { w.countEasy = take(Math.min(w.easy, easyLeft)); easyLeft -= w.countEasy; }
 
-    const day = { points: 0, z2: 0, z3: 0, strength: 0, workouts: 0, minutes: 0, longest: 0, lifting: 0, kinds: [], by: {}, manuals: 0, capped: false, manual: false };
+    const day = { points: 0, z2: 0, z3: 0, easy: 0, workouts: 0, minutes: 0, longest: 0, lifting: 0, kinds: [], by: {}, manuals: 0, capped: false, manual: false };
     for (const w of list) {
-      w.points = w.count2 * p.zone2 + w.count3 * p.zone3 + w.countStrength;
-      day.points += w.points; day.z2 += w.count2; day.z3 += w.count3; day.strength += w.countStrength;
+      w.points = w.count2 * p.zone2 + w.count3 * p.zone3 + w.countEasy * p.easy;
+      day.points += w.points; day.z2 += w.count2; day.z3 += w.count3; day.easy += w.countEasy;
       if (w.points) day.by[w.kind] = (day.by[w.kind] || 0) + w.points; // for the charts: adds up to the day's points
       // For wagers: whole workouts, before the daily cap, as long as they were worth something
       if (w.worth >= MIN_WORKOUT_POINTS) {
         day.workouts++; day.minutes += w.minutes; day.longest = Math.max(day.longest, w.minutes);
-        if (w.flat) day.lifting += w.minutes;
+        if (w.kind === "strength") day.lifting += w.minutes;
         if (!day.kinds.includes(w.kind)) day.kinds.push(w.kind);
       }
       if (w.source === "manual") { day.manual = true; day.manuals++; }
-      if (!w.flat && w.count2 + w.count3 < w.z2 + w.z3) day.capped = true;
+      if (w.count2 + w.count3 < w.z2 + w.z3) day.capped = true;
     }
-    if (left === 0 && list.some((w) => w.flat && w.countStrength < w.minutes) && lifting > 0) day.capped = true;
+    if (left === 0 && easyLeft > 0 && list.some((w) => w.control && w.countEasy < w.easy)) day.capped = true;
     for (const w of list) { w.dayPoints = day.points; w.dayCapped = day.capped; }
     if (!inMonth(list[0])) continue; // practice workouts are scored for show, but never counted
     days[date] = day;
-    total += day.points; z2 += day.z2; z3 += day.z3; strength += day.strength;
+    total += day.points; z2 += day.z2; z3 += day.z3; easy += day.easy;
   }
-  return { thresholds: thr, total, z2, z3, strength, days, workouts: scored };
+  return { thresholds: thr, total, z2, z3, easy, days, workouts: scored };
 }

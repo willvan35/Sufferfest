@@ -4,19 +4,37 @@ import assert from "node:assert/strict";
 import { RULES } from "../src/rules.js";
 import { histogram, scorePlayer, thresholds } from "../src/scoring.js";
 import { parseFit } from "../src/fit.js";
+import { KINDS, kindGroups } from "../src/activity.js";
+import { EXAMPLES, workOut } from "../public/examples.js";
 import { parseTerms, termsText } from "../public/terms.js";
 import { makeFit } from "./make-fit.js";
 
 const me = { hr_max: 190, hr_rest: 50 };
 const run = (date, hist, start, secs, extra) => ({ ext_id: date + start, source: "rungap", kind: "run", local_date: date, start_ts: start, end_ts: start + secs, hist, ...extra });
-const text = termsText(RULES);
+const sent = { ...RULES, kinds: KINDS, groups: kindGroups(RULES) }; // as the site sends them
+const text = termsText(sent);
 
 test("every reference points at a clause, and nothing is left unfilled", () => {
   const all = JSON.stringify(parseTerms(text));
   assert.ok(!/\{\{|undefined|NaN|\[object/.test(all));
   assert.ok(!/\u2014/.test(all));
 });
-test("the terms assume the weight training rule is on", () => assert.equal(RULES.flatStrength, true));
+test("every article has a plain summary", () => { for (const a of parseTerms(text)) assert.ok(a.short, a.title); });
+test("the terms name every activity, and exactly which are Strength & Control", () => {
+  const article = parseTerms(text).find((a) => a.title === "Strength & Control");
+  assert.deepEqual(article.clauses[0].subs.map((s) => s.split(/[:;.]/)[0]), RULES.strengthControl.map((k) => KINDS[k]));
+  for (const k of Object.keys(KINDS)) assert.ok(JSON.stringify(article).includes(KINDS[k]), k);
+});
+test("every worked example is what the site would score", () => {
+  for (const x of EXAMPLES) {
+    const mins = x.easy + x.z2 + x.z3, one = run("2027-01-04", { 100: x.easy * 60, 140: x.z2 * 60, 160: x.z3 * 60 }, 5e8, mins * 60, { kind: x.kind });
+    assert.equal(x.what.startsWith(`${mins} min`), true, x.what);
+    assert.equal(scorePlayer(me, [one]).total, workOut(x, sent).points, x.what);
+  }
+  // The two sentences in the terms about 40 easy minutes twice, and then 10 more hard ones
+  const day = (hard) => scorePlayer(me, [run("2027-01-04", {}, 5e8, 2400, { kind: "strength" }), run("2027-01-04", { 160: hard * 60 }, 6e8, 2400 + hard * 60, { kind: "yoga" })]).total;
+  assert.ok(text.includes(`earn ${day(0)} Points, not 80`) && text.includes(`would add ${day(10) - day(0)} on top`));
+});
 test("the example zones and the maximum score are right", () => {
   const t = thresholds(me);
   assert.ok(text.includes(`Zone 2 from ${t.zone2} and Zone 3+ from ${t.zone3}`));
