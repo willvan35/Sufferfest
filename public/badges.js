@@ -7,17 +7,16 @@ export const STREAK_FROM = 3;
 const line = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
 export const ICONS = {
   streak: '<path fill-rule="evenodd" d="M13.2 1.6C13.6 5 19.6 8.2 19.6 14.6A7.6 7.6 0 0 1 4.4 14.6C4.4 11 6.5 9 7.3 6.8C8.8 7.7 9.5 9 9.7 10.4C11.9 8.2 13.2 5 13.2 1.6ZM12.1 12.4C11.8 14.2 9.3 15 9.3 17.3A2.8 2.8 0 0 0 14.9 17.3C14.9 15.3 13.3 14.3 12.1 12.4Z"/>',
-  up: '<path d="M12 3.5 19.5 12H15v8.5H9V12H4.5z"/>',
   hard: '<path d="M13.8 1.8 4.8 13.8h5.7l-1.3 8.4 9.6-12.4h-6z"/>',
   easy: line("M2.5 9c3.2-4 6.3-4 9.5 0s6.3 4 9.5 0M2.5 16c3.2-4 6.3-4 9.5 0s6.3 4 9.5 0"),
   time: line("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2.2"),
   bestday: '<path d="M1.5 20.5 9.5 5l4 7.2L16 9l6.5 11.5z"/>',
-  lifting: '<path d="M1.5 9.5h2v5h-2zM4.5 6.5h3.5v11H4.5zM8.8 10.7h6.4v2.6H8.8zM16 6.5h3.5v11H16zM20.5 9.5h2v5h-2z"/>',
+  lifting: '<path d="M1 9h2.4v6H1zM4.4 5h4v14h-4zM9.4 10.4h5.2v3.2H9.4zM15.6 5h4v14h-4zM20.6 9H23v6h-2.4z"/>',
   variety: '<circle cx="7" cy="7" r="4"/><path d="M13.5 3h7.5v8h-7.5zM7 13l4.5 8h-9zM17.2 12.7l4.3 4.3-4.3 4.3-4.3-4.3z"/>',
   best: '<path d="M12 1.8 14.6 9.4 22.2 12l-7.6 2.6L12 22.2l-2.6-7.6L1.8 12l7.6-2.6z"/>',
   better: line("M2.5 17.5 9 11l4 4 8-8.5M15 6.5h6v6"),
   loved: '<path d="M12 21.2C5.6 16.2 2 12.6 2 8.3A5.3 5.3 0 0 1 7.3 3c1.9 0 3.6.9 4.7 2.5C13.1 3.9 14.8 3 16.7 3A5.3 5.3 0 0 1 22 8.3c0 4.3-3.6 7.9-10 12.9z"/>',
-  capped: '<path d="M3 15.5a8.3 8.3 0 0 1 14.2-5.9c1.3 1.3 2.2 3 2.4 4.9 1.6.4 2.9 1.3 3.4 2.6.3.9-.4 1.6-1.3 1.4-5.6-1.3-11.6-1.3-17.2 0-.8.2-1.5-.4-1.5-1.2z"/>',
+  capped: '<path d="M2.6 17.6C1.9 17.8 1.3 17.3 1.3 16.600C1.3 9.8 5.3 5 10.5 5C15 5 18.3 8.3 18.9 12.900C21 13.6 22.4 14.9 22.8 16.600C23.1 17.7 22.2 18.5 21.1 18.200C15 16.5 8.6 16.2 2.6 17.600Z"/>',
   crown: '<path d="M2.5 7 7.7 11 12 3.5 16.3 11l5.2-4-2 12.5h-15z"/>',
 };
 const sum = (list, f) => list.reduce((n, d) => n + (f(d) || 0), 0), top = (list, f) => list.reduce((n, d) => Math.max(n, f(d) || 0), 0);
@@ -49,11 +48,6 @@ export function badges(players, r, days = null) {
     while (i >= 0 && p.days[month[i]]) { n++; i--; }
     if (n >= STREAK_FROM) give(p.id, "streak", `${n} days in a row`, n);
   }
-  if (live && !days) {
-    const place = (total) => (p) => 1 + players.filter((o) => total(o) > total(p)).length;
-    const now = place((p) => p.total), before = place((p) => p.total - pts(p, r.today));
-    for (const p of players) { const n = pts(p, r.today) ? before(p) - now(p) : 0; if (n > 0) give(p.id, "up", `Up ${plural(n, "place")} today`, n); }
-  }
   const award = (key, score, text, floor = 0) => {
     const all = players.map((p) => [p.id, score(p)]), best = Math.max(0, ...all.map(([, n]) => n)), won = all.filter(([, n]) => n === best);
     if (best > floor && won.length <= MOST_SHARED) for (const [id] of won) give(id, key, text(best));
@@ -77,7 +71,7 @@ export function badges(players, r, days = null) {
 const icon = (key) => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`; return t.content.firstChild; };
 const mark = ({ key, n }) => (key === "streak" ? el("b", {}, n) : icon(key)); // a streak is just its number
 /** One badge, beside a name. */
-export const badge = (b) => el("span", { class: `badge b-${b.key}`, title: b.text, role: "img", "aria-label": b.text }, mark(b), b.key !== "streak" && b.n ? el("b", {}, b.n) : null);
+export const badge = (b) => el("span", { class: `badge b-${b.key}`, title: b.text, role: "img", "aria-label": b.text }, mark(b));
 /** What it means, as a line in a list: "Most hard minutes, 44" becomes a label and its number. */
 export function meaning(b) {
   const words = b.key === "streak" ? b.text.slice(String(b.n).length + 1) : b.text, cut = words.lastIndexOf(", ");

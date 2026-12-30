@@ -88,7 +88,7 @@ flowchart TB
 | Back end | One Cloudflare Worker, with no runtime dependencies |
 | Database | Cloudflare D1 (SQLite) |
 | Charts and recap picture | Hand-drawn SVG and canvas |
-| Tests | 154, on Node's built-in test runner with an in-memory SQLite database |
+| Tests | 153, on Node's built-in test runner with an in-memory SQLite database |
 | Deploys | Every push to `main` goes live |
 
 ### From heartbeat to points

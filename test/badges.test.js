@@ -14,15 +14,6 @@ test("a streak starts at three days, survives until today is over, and counts da
   assert.equal(get(p, "04")("b", "streak"), undefined);
   assert.equal(get(p, "04")("c", "streak"), undefined);
 });
-test("places gained today show, places lost never do", () => {
-  const p = [who("a", { 1: 100 }), who("b", { 1: 80 }), who("c", { 1: 50, 2: 60 }), who("d", { 1: 10, 2: 5 })];
-  const g = get(p, "02");
-  assert.equal(g("c", "up").n, 2);
-  for (const id of ["a", "b", "d"]) assert.equal(g(id, "up"), undefined);
-  assert.equal(get(p, "02", ["2027-01-02"])("c", "up"), undefined); // only on the month board
-  const first = get([who("a", { 1: 100 }), who("b", { 1: 80 })], "01"); // everyone starts level, so nobody climbs on day one
-  assert.ok(!first("a", "up") && !first("b", "up"));
-});
 test("titles go to the leader for the days on screen, and not when lots of people tie", () => {
   const p = [who("a", { 1: day(60, { z3: 30, minutes: 40 }) }), who("b", { 1: day(20, { z2: 20, minutes: 90 }), 2: day(80, { z3: 40, minutes: 45, kinds: ["run", "ski"] }) })];
   const month = get(p, "02"), one = get(p, "02", ["2027-01-01"]);
@@ -38,11 +29,11 @@ test("last week's winner and a personal best", () => {
   assert.ok(g("b", "crown") && !g("a", "crown") && g("a", "best") && !g("b", "best"));
   assert.ok(!get(p, "10")("b", "crown"));
 });
-test("nothing before the start, and the arrow and daily badges stop after the end", () => {
+test("nothing before the start, and the daily badges stop after the end", () => {
   const p = [who("a", { 29: 10, 30: 10, 31: 50 }), who("b", { 29: 30 })];
   assert.equal(badges(p, { ...R, today: "2026-12-30" }).get("a").length, 0);
   const b = badges(p, { ...R, today: "2027-02-01" }).get("a").map((x) => x.key);
-  assert.ok(b.includes("streak") && !b.includes("up") && !b.includes("best"));
+  assert.ok(b.includes("streak") && !b.includes("best"));
 });
 test("beating your own last week counts for anyone, and needs a full week before it", () => {
   const p = [who("a", { "05": 200, 12: 50 }), who("b", { "05": 20, 11: 15, 12: 15 }), who("c", { 12: 90 })];
