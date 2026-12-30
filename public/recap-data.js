@@ -79,7 +79,7 @@ function goals(players, all, index, skip) {
 }
 
 /**
- * Who gave and got the most fires and caps, on workouts from this week. Reacting to your own doesn't count.
+ * Who gave and got the most kudos and caps, on workouts from this week. Reacting to your own doesn't count.
  * Skipped when nobody did, or when more than three people are level.
  */
 function reactionAwards(players, me, workouts) {
@@ -98,8 +98,8 @@ function reactionAwards(players, me, workouts) {
     return n && who.length <= 3 ? { key, title, who, text: text(n) } : null;
   };
   return [
-    most("celebrity", "Biggest celebrity", got.fire, (n) => `Got ${plural(n, "fire")}`),
-    most("cheerleader", "Biggest cheerleader", gave.fire, (n) => `Gave ${plural(n, "fire")}`),
+    most("celebrity", "Biggest celebrity", got.fire, (n) => `Got ${fmt(n)} kudos`),
+    most("cheerleader", "Biggest cheerleader", gave.fire, (n) => `Gave ${fmt(n)} kudos`),
     most("cheater", "Biggest cheater", got.cap, (n) => `Got ${plural(n, "cap")}`),
     most("narc", "Biggest narc", gave.cap, (n) => `Gave ${plural(n, "cap")}`),
   ].filter(Boolean);

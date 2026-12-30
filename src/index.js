@@ -112,8 +112,8 @@ const logSync = (env, player, ok, note) =>
       (SELECT rowid FROM sync_log WHERE player_id=?1 ORDER BY at DESC, rowid DESC LIMIT 5)`).bind(player.id),
   ]);
 
-// What people can tap under a workout in the feed. A fire adds a point. The others are only for fun.
-const REACTIONS = { fire: ["🔥", "Fire, adds a point"], skull: ["💀", "Dead"], cap: ["🧢", "Cap, I don’t believe you"] };
+// What people can tap under a workout in the feed. A fire is kudos, and adds a point. The others are only for fun.
+const REACTIONS = { fire: ["🔥", "Kudos, adds a point"], skull: ["💀", "Dead"], cap: ["🧢", "Cap, I don’t believe you"] };
 const publicRules = () => ({ ...RULES, today: today(), kinds: KINDS, groups: kindGroups(RULES), reactions: REACTIONS });
 const inMonth = (w) => w.local_date >= RULES.start && w.local_date <= RULES.end;
 
@@ -133,7 +133,7 @@ const describe = (thr) => (w) => ({
 /** For any query on workouts w: how many fires and caps from other people. */
 const REACTED = `(SELECT COUNT(*) FROM reactions f WHERE f.owner_id = w.player_id AND f.ext_id = w.ext_id AND f.kind = 'fire' AND f.player_id <> w.player_id) AS fires,
   (SELECT COUNT(*) FROM reactions c WHERE c.owner_id = w.player_id AND c.ext_id = w.ext_id AND c.kind = 'cap' AND c.player_id <> w.player_id) AS caps`;
-const FIRES_LOCKED = "The contest is over, so fires are locked.";
+const FIRES_LOCKED = "The contest is over, so kudos are locked.";
 
 /** Add to any batch that changes a player's workouts or heart rates. */
 const touch = (env, id) =>

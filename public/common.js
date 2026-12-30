@@ -161,7 +161,7 @@ function math(w, r) {
   line("moderate", MODERATE, w.count2, w.z2, p.zone2);
   line(w.control ? "easy" : "none", EASY, w.control ? w.countEasy : w.easy, w.easy, w.control ? p.easy : 0);
   line("none", "No heart rate", w.silent, w.silent, 0);
-  if (w.bonus) lines.push(el("tr", {}, el("td", {}, "🔥 Fires"), el("td", {}, `${w.fires} × ${r.firePoints}`), el("td", {}, fmt(w.bonus))));
+  if (w.bonus) lines.push(el("tr", {}, el("td", {}, "🔥 Kudos"), el("td", {}, `${w.fires} × ${r.firePoints}`), el("td", {}, fmt(w.bonus))));
   const lost = w.z2 + w.z3 - w.count2 - w.count3, lostEasy = w.control ? w.easy - w.countEasy : 0;
   const cap = `${capFor(w.date, r) / 60}-hour daily cap`, limit = `${r.easyMinutes}-a-day limit`;
   if (lost) why.push(`${lost} min over the ${cap}.`);

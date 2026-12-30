@@ -59,10 +59,10 @@ test("fires and caps, given and received, on this week's workouts only", () => {
   const r = recap(b, [x("Ann", "05", { mine: true, names: ["Bo", "Cy", "Ann"] }), x("Bo", "06", { mine: true }, { names: ["Cy"] }), x("Bo", "07", {}, { names: ["Cy", "Ann"] }),
     x("Cy", "03", { names: ["Bo", "Ann"], mine: true }, { names: ["Bo", "Ann"], mine: true })], 1);
   assert.deepEqual(r.awards.map((a) => [a.title, a.who.map((p) => p.name).join(), a.text]), [
-    ["Biggest celebrity", "Ann", "Got 3 fires"], // her own doesn't count
-    ["Biggest cheerleader", "Di", "Gave 2 fires"], // Di is the one looking
+    ["Biggest celebrity", "Ann", "Got 3 kudos"], // her own doesn't count
+    ["Biggest cheerleader", "Di", "Gave 2 kudos"], // Di is the one looking
     ["Biggest cheater", "Bo", "Got 3 caps"], ["Biggest narc", "Cy", "Gave 2 caps"]]);
-  assert.match(asText(r, "S"), /The group has spoken\n🌟 Biggest celebrity: Ann. Got 3 fires/);
+  assert.match(asText(r, "S"), /The group has spoken\n🌟 Biggest celebrity: Ann. Got 3 kudos/);
 });
 test("no reactions, no awards, and a tie of more than three is nobody", () => {
   const b = make([1, 2, 3, 4, 5].map((i) => who(i, "P" + i, { "05": i }))), one = (i, by) => ({ ...w("P" + i, "05", 5), reactions: { fire: { mine: false, names: [by] } } });

@@ -27,7 +27,7 @@ const TITLES = {
   bestday: [(l) => top(l, (d) => d.points), (n) => `Biggest single day, ${plural(n, "point")}`],
   lifting: [(l) => sum(l, (d) => d.lifting), (n) => `Most lifting, ${plural(n, "minute")}`],
   variety: [(l) => { const k = new Set(l.flatMap((d) => d.kinds || [])).size; return k > 1 ? k : 0; }, (n) => `Most variety, ${n} different activities`],
-  loved: [(l) => sum(l, (d) => d.fires), (n) => `Most loved, ${plural(n, "fire")}`],
+  loved: [(l) => sum(l, (d) => d.fires), (n) => `Most loved, ${fmt(n)} kudos`],
   capped: [(l) => sum(l, (d) => d.caps), (n) => `Most capped, ${plural(n, "cap")}`],
 };
 const MOST_SHARED = 3; // a title half the group is tied for isn't one

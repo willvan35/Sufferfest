@@ -57,11 +57,11 @@ Two people can wager each other any number of tokens on `/wagers`: head to head,
 
 ## Weekly recap
 
-`/recap` writes itself from the scores: a picture to share and a text version to edit. It has the winner, the biggest effort and longest streak, who gave and got the most fires and caps, two people's goals, something good about everyone else who worked out, and both rankings. It works for the opening weekend and each wager week. The logic is in `public/recap-data.js`.
+`/recap` writes itself from the scores: a picture to share and a text version to edit. It has the winner, the biggest effort and longest streak, who gave and got the most kudos and caps, two people's goals, something good about everyone else who worked out, and both rankings. It works for the opening weekend and each wager week. The logic is in `public/recap-data.js`.
 
 ## Settling disputes
 
-Each fire from someone else adds a point to a workout (`firePoints`). Fires lock at `closesAt`. The cap and skull change nothing.
+Kudos are the 🔥 in the feed, and `fire` in the code. Each one from someone else adds a point to a workout (`firePoints`). They lock at `closesAt`. The cap and skull change nothing.
 
 Scroll the feed to see every workout. Manual ones show whether AI read them, how confident it was, exactly what was changed afterward ("hard minutes 45 → 47"), when they were added, and the screenshot. If someone corrects an activity type, the original stays visible. From `/admin` you can void any workout with a reason everyone sees, and undo it. The same page downloads every workout as a CSV, worth doing weekly as a backup.
 

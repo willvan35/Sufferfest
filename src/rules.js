@@ -36,7 +36,7 @@ export const RULES = {
   strengthControl: ["strength", "pilates", "yoga", "barre"],
   easyMinutes: 45,
 
-  // What each fire someone else puts on a workout adds to it. On top of the daily cap.
+  // What each kudos (a fire in the feed) from someone else adds to a workout. On top of the daily cap.
   firePoints: 1,
 
 };
