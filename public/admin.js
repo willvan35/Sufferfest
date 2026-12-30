@@ -40,7 +40,7 @@ $("#login").onsubmit = async (e) => { e.preventDefault(); auth = $("#key").value
 // A copy for safekeeping, or for your own charts
 $("#export").onclick = run(async () => {
   const { rows } = await act({ action: "export" });
-  const cols = ["name", "date", "start", "type", "typeWas", "title", "minutes", "easy", "z2", "z3", "countEasy", "count2", "count3", "fires", "bonus", "penalty", "points", "counted", "source", "note", "entered", "duplicate", "voided"];
+  const cols = ["name", "date", "start", "type", "typeWas", "title", "minutes", "easy", "z2", "z3", "countEasy", "count2", "count3", "fires", "bonus", "points", "counted", "source", "note", "entered", "duplicate", "voided"];
   const stamp = (ts) => new Date(ts * 1000).toISOString();
   const cell = (v) => {
     let s = v == null ? "" : String(v);

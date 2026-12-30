@@ -28,8 +28,6 @@ export function dateRange(a, b) {
 /** Plain words first, the exact zone in parentheses. */
 export const EASY = "Easy (below zone\u00a02)", MODERATE = "Moderate (zone\u00a02)", HARD = "Hard (zone\u00a03+)";
 export const zoneText = (z2, z3) => `${MODERATE}: ${z2} to ${z3 - 1} bpm. ${HARD}: ${z3}+ bpm.`;
-/** How many caps dock a workout, the same sum as capsNeeded in src/scoring.js. */
-export const capsNeeded = (players, r) => Math.max(r.penalty.minimum, Math.ceil((players - 1) * r.penalty.share - 1e-9));
 /** The activity menu, under headings, so it's plain which ones are Strength & Control. */
 export const kindOptions = (r, picked) => r.groups.map(([name, list]) =>
   el("optgroup", { label: name }, list.map((k) => el("option", { value: k, selected: k === picked }, r.kinds[k]))));
@@ -159,13 +157,11 @@ function math(w, r) {
     lines.push(el("tr", { class: rate ? null : "nil" }, el("td", {}, el("i", { class: level }), label),
       el("td", {}, `${counted < had ? `${counted} of ${had}` : had} min × ${rate}`), el("td", {}, fmt(counted * rate))));
   };
-  const extra = (label, sum, points, bad) => lines.push(el("tr", { class: bad ? "bad" : null }, el("td", {}, label), el("td", {}, sum), el("td", {}, points)));
   line("hard", HARD, w.count3, w.z3, p.zone3);
   line("moderate", MODERATE, w.count2, w.z2, p.zone2);
   line(w.control ? "easy" : "none", EASY, w.control ? w.countEasy : w.easy, w.easy, w.control ? p.easy : 0);
   line("none", "No heart rate", w.silent, w.silent, 0);
-  if (w.bonus) extra("🔥 Fires", `${w.fires} × ${r.firePoints}`, fmt(w.bonus));
-  if (w.docked) extra("🧢 Cap penalty", `−${Math.round(r.penalty.dock * 100)}%`, `−${fmt(w.penalty)}`, true);
+  if (w.bonus) lines.push(el("tr", {}, el("td", {}, "🔥 Fires"), el("td", {}, `${w.fires} × ${r.firePoints}`), el("td", {}, fmt(w.bonus))));
   const lost = w.z2 + w.z3 - w.count2 - w.count3, lostEasy = w.control ? w.easy - w.countEasy : 0;
   const cap = `${capFor(w.date, r) / 60}-hour daily cap`, limit = `${r.easyMinutes}-a-day limit`;
   if (lost) why.push(`${lost} min over the ${cap}.`);
@@ -190,14 +186,14 @@ export function workoutItem(w, r, { who, extra, test, reacts } = {}) {
     w.noHeartRate && "No heart rate",
     !w.counted && !test && (w.date < r.start ? "Pre-period" : "After the end"),
   ].filter(Boolean);
-  const key = `${who || ""}|${w.id}`, docked = w.docked && !w.voided && !w.duplicate;
+  const key = `${who || ""}|${w.id}`;
   const facts = [who && w.type, !who && niceDate(w.date), `${fmt(w.minutes)} min`].filter(Boolean);
   const added = w.manual && `Added ${new Date(w.entered * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
   return el("li", { class: w.voided || w.duplicate ? "off" : null },
     el("details", { open: expanded.has(key), ontoggle: (e) => (e.target.open ? expanded.add(key) : expanded.delete(key)) },
       el("summary", { class: who ? "pic" : null }, who && avatar(w),
         el("strong", {}, who || w.type, w.manual && pencil()),
-        el("span", { class: docked ? "num bad" : "num" }, docked && el("s", {}, el("span", { class: "sr" }, "Docked from "), fmt(w.points + w.penalty)), fmt(w.points), el("span", { class: "sr" }, w.points === 1 ? " point" : " points")),
+        el("span", { class: "num" }, fmt(w.points), el("span", { class: "sr" }, w.points === 1 ? " point" : " points")),
         el("span", { class: "facts" }, facts.join(" · ")), reacts?.tally),
       el("div", { class: "why" }, math(w, r), reacts?.picker,
         el("div", { class: "source" },

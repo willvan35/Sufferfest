@@ -1,4 +1,4 @@
-import { $, api, capsNeeded, closeTime, EASY, el, fmt, HARD, MODERATE, niceDate, plural, zoneText } from "./common.js";
+import { $, api, closeTime, EASY, el, fmt, HARD, MODERATE, niceDate, plural, zoneText } from "./common.js";
 import { EXAMPLES, workOut } from "./examples.js";
 import { heartHelp } from "./heart.js";
 import { parseTerms, termsText } from "./terms.js";
@@ -118,11 +118,7 @@ function points(r) {
       table(["", "In zone", "Counts", "Points"], [["Ride, moderate (zone 2)", `${ride2} min`, `${got2} min`, fmt(got2 * z.zone2)], ["Run, hard (zone 3+)", `${run3} min`, `${run3} min`, fmt(run3 * z.zone3)]], ["Day", `${ride2 + run3} min`, `${run3 + got2} min`, fmt(run3 * z.zone3 + got2 * z.zone2)]),
       p(`Before the run, the ride was worth ${ride2 * z.zone2}. The run pushed some of it out, but the day still went up.`)),
     el("h3", {}, "Fires"),
-    p(`Every 🔥 someone else puts on your workout in the feed adds ${plural(r.firePoints, "point")}, on top of the daily cap. Your own doesn’t count, and the workout has to have earned something itself.`),
-    el("h3", {}, "Caps and penalties"),
-    p(`Don’t believe a workout? Open it in the feed and tap 🧢. If ${r.penalty.share === 2 / 3 ? "two-thirds" : pct(r.penalty.share)} of everyone else does too, it loses ${pct(r.penalty.dock)} of its points and gets marked for everyone to see.`),
-    table(["Players", "Caps needed"], [5, 7, 10, 13].map((n) => [String(n), String(capsNeeded(n, r))])),
-    p(`It always takes at least ${r.penalty.minimum}, and your own cap doesn’t count. If people take their caps back, the points return. Fires and caps lock when the contest closes.`),
+    p(`Every 🔥 someone else puts on your workout in the feed adds ${plural(r.firePoints, "point")}, on top of the daily cap. Your own doesn’t count, and the workout has to have earned something itself. Fires lock when the contest closes. 💀 and 🧢 are just for fun and never change points.`),
     el("h3", {}, "It all adds up"),
     p("Workouts add up to the day’s tile on the leaderboard, and the tiles add up to the total. Tap any workout in the feed to see its math. On the leaderboard, a brighter tile means more points, and gaps separate the weeks."),
     el("h3", {}, "Common questions"),
@@ -131,8 +127,7 @@ function points(r) {
     ask("My watch lost my heart rate partway", p("The minutes it recorded count. The missing ones don’t, in any activity. Wear it snug, above the wrist bone.")),
     ask("My class was a mix", p("Pick whatever took up most of the time. If you recorded the parts separately, each one is scored as what it was.")),
     ask("My activity isn’t on the list", p("Pick the closest one, or Other sport. Everything outside Strength & Control scores the same, so it won’t change your points.")),
-    ask("Why did a workout’s points go down?", p("You added a harder workout on the same day and went over the cap, so it took some of the minutes. Your day’s total didn’t go down. Or enough people capped it, which the workout will say.")),
-    ask("I got a penalty. What now?", p("Post your proof in the group chat. When enough people take their caps back, your points return. You can’t remove the workout and log it again.")),
+    ask("Why did a workout’s points go down?", p("You added a harder workout on the same day and went over the cap, so it took some of the minutes. Your day’s total didn’t go down.")),
     ask("I worked out past midnight. Which day is it?", p("The day you started. The whole workout counts for that day and its cap.")),
     ask("I wore two devices", p("The same session counts once. A synced copy beats a manual one.")),
     ask("Is there a bonus for zone 4 or 5?", p("No. Everything from zone 3 up is worth the same.")),

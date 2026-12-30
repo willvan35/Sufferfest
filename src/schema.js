@@ -73,8 +73,6 @@ export const TABLES = [
     owner_id INTEGER NOT NULL, ext_id TEXT NOT NULL, player_id INTEGER NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL,
     PRIMARY KEY (owner_id, ext_id, player_id, kind)
   )`,
-  // Workouts docked because enough people capped them. Kept up to date by settlePenalties in index.js.
-  `CREATE TABLE IF NOT EXISTS penalties (owner_id INTEGER NOT NULL, ext_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (owner_id, ext_id))`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
 ];
 

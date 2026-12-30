@@ -1,5 +1,5 @@
 import { RULES } from "./rules.js";
-import { SCORING_VERSION, capsNeeded, isStrengthControl, scorePlayer, thresholds } from "./scoring.js";
+import { SCORING_VERSION, isStrengthControl, scorePlayer, thresholds } from "./scoring.js";
 import { KINDS, isKind, kindGroups, kindOr } from "./activity.js";
 import { parseHealthExport } from "./health.js";
 import { openFit, parseFit } from "./fit.js";
@@ -112,7 +112,7 @@ const logSync = (env, player, ok, note) =>
       (SELECT rowid FROM sync_log WHERE player_id=?1 ORDER BY at DESC, rowid DESC LIMIT 5)`).bind(player.id),
   ]);
 
-// What people can tap under a workout in the feed. A fire adds a point, enough caps dock the workout, and a skull is only for fun.
+// What people can tap under a workout in the feed. A fire adds a point. The others are only for fun.
 const REACTIONS = { fire: ["🔥", "Fire, adds a point"], skull: ["💀", "Dead"], cap: ["🧢", "Cap, I don’t believe you"] };
 const publicRules = () => ({ ...RULES, today: today(), kinds: KINDS, groups: kindGroups(RULES), reactions: REACTIONS });
 const inMonth = (w) => w.local_date >= RULES.start && w.local_date <= RULES.end;
@@ -122,7 +122,7 @@ const describe = (thr) => (w) => ({
   id: w.ext_id, source: w.source, kind: w.kind, type: KINDS[w.kind], date: w.local_date,
   start: w.start_ts, minutes: w.minutes, z2: w.z2, z3: w.z3, easy: w.easy, silent: w.silent, control: w.control, zones: thr,
   // What counted after the daily cap. points = these minutes times their rate.
-  count2: w.count2, count3: w.count3, countEasy: w.countEasy, points: w.points, fires: w.fires, bonus: w.bonus, docked: !!w.docked, penalty: w.penalty,
+  count2: w.count2, count3: w.count3, countEasy: w.countEasy, points: w.points, fires: w.fires, bonus: w.bonus,
   dayPoints: w.dayPoints, dayCapped: w.dayCapped,
   manual: w.source === "manual", note: w.note, proof: w.proof_id, entered: w.created_at,
   typeWas: w.kind_override && w.kind_override !== w.device_kind ? KINDS[kindOr(w.device_kind)] : null,
@@ -130,28 +130,10 @@ const describe = (thr) => (w) => ({
   duplicate: w.duplicate, voided: w.voided, counted: inMonth(w),
 });
 
-/** For any query on workouts w: whether each one has a penalty, and how many fires and caps from other people. */
-const REACTED = `EXISTS (SELECT 1 FROM penalties d WHERE d.owner_id = w.player_id AND d.ext_id = w.ext_id) AS docked,
-  (SELECT COUNT(*) FROM reactions f WHERE f.owner_id = w.player_id AND f.ext_id = w.ext_id AND f.kind = 'fire' AND f.player_id <> w.player_id) AS fires,
+/** For any query on workouts w: how many fires and caps from other people. */
+const REACTED = `(SELECT COUNT(*) FROM reactions f WHERE f.owner_id = w.player_id AND f.ext_id = w.ext_id AND f.kind = 'fire' AND f.player_id <> w.player_id) AS fires,
   (SELECT COUNT(*) FROM reactions c WHERE c.owner_id = w.player_id AND c.ext_id = w.ext_id AND c.kind = 'cap' AND c.player_id <> w.player_id) AS caps`;
-const CAPS_LOCKED = "The contest is over, so fires and caps are locked.";
-/** Gives and lifts penalties to match the caps. Run after anything that changes the caps or the number of players. */
-async function settlePenalties(env) {
-  if (isClosed()) return; // the results stand
-  const [{ results: caps }, { results: had }, { n }] = await Promise.all([
-    env.DB.prepare(`SELECT r.owner_id, r.ext_id, COUNT(*) AS n FROM reactions r JOIN players p ON p.id = r.player_id
-      WHERE r.kind = 'cap' AND r.player_id <> r.owner_id GROUP BY r.owner_id, r.ext_id`).all(),
-    env.DB.prepare("SELECT owner_id, ext_id FROM penalties").all(),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM players").first()]);
-  const key = (r) => `${r.owner_id}|${r.ext_id}`, due = caps.filter((r) => r.n >= capsNeeded(n));
-  const isDue = new Set(due.map(key)), isOn = new Set(had.map(key));
-  const give = due.filter((r) => !isOn.has(key(r))), lift = had.filter((r) => !isDue.has(key(r)));
-  if (!give.length && !lift.length) return;
-  await env.DB.batch([
-    ...give.map((r) => env.DB.prepare("INSERT OR IGNORE INTO penalties (owner_id, ext_id, at) VALUES (?,?,?)").bind(r.owner_id, r.ext_id, now())),
-    ...lift.map((r) => env.DB.prepare("DELETE FROM penalties WHERE owner_id=? AND ext_id=?").bind(r.owner_id, r.ext_id)),
-    ...[...new Set([...give, ...lift].map((r) => r.owner_id))].map((id) => touch(env, id))]);
-}
+const FIRES_LOCKED = "The contest is over, so fires are locked.";
 
 /** Add to any batch that changes a player's workouts or heart rates. */
 const touch = (env, id) =>
@@ -407,7 +389,6 @@ const routes = {
       if (/UNIQUE/.test(e.message)) throw new Problem(409, "Someone already joined with that name.");
       throw e;
     }
-    await settlePenalties(env);
     return json({ token });
   },
 
@@ -494,17 +475,16 @@ const routes = {
     return json({ ok: true });
   },
 
-  // Tap a reaction on or off. Still open after entries close, so people can react to the last day, except fires and caps, which change points.
+  // Tap a reaction on or off. Still open after entries close, so people can react to the last day, except fires, which change points.
   "POST /api/react": async (req, env) => {
     const me = await requireSelf(req, env), { owner, id, kind, on } = await readJson(req);
     if (!Object.hasOwn(REACTIONS, kind)) throw new Problem(400, "Pick a reaction.");
-    if (kind !== "skull" && isClosed()) throw new Problem(403, CAPS_LOCKED);
+    if (kind === "fire" && isClosed()) throw new Problem(403, FIRES_LOCKED);
     const key = [Number(owner) || 0, String(id), me.id, kind];
     await (on
       ? env.DB.prepare(`INSERT OR IGNORE INTO reactions (owner_id, ext_id, player_id, kind, at)
           SELECT player_id, ext_id, ?3, ?4, ?5 FROM workouts WHERE player_id=?1 AND ext_id=?2`).bind(...key, now())
       : env.DB.prepare("DELETE FROM reactions WHERE owner_id=? AND ext_id=? AND player_id=? AND kind=?").bind(...key)).run();
-    if (kind === "cap") await settlePenalties(env);
     if (kind !== "skull") await env.DB.prepare("UPDATE scores SET rev = rev + 1 WHERE player_id=?").bind(key[0]).run();
     return json({ ok: true });
   },
@@ -514,8 +494,6 @@ const routes = {
   "POST /api/manual/delete": async (req, env) => {
     const player = await requireOpenPlayer(req, env);
     const id = String((await readJson(req)).id);
-    if (await env.DB.prepare("SELECT 1 FROM penalties WHERE owner_id=? AND ext_id=?").bind(player.id, id).first())
-      throw new Problem(409, "This workout has a penalty, so it can’t be removed. Show the group your evidence and ask them to take their caps back.");
     await env.DB.batch([
       env.DB.prepare("DELETE FROM proofs WHERE id = (SELECT proof_id FROM workouts WHERE player_id=? AND ext_id=? AND voided IS NULL)").bind(player.id, id),
       env.DB.prepare("DELETE FROM workouts WHERE player_id=? AND ext_id=? AND source='manual' AND voided IS NULL").bind(player.id, id),
@@ -701,9 +679,8 @@ const routes = {
     }
     if (b.action === "remove") {
       await env.DB.batch(["workouts", "proofs", "sync_log", "sync_detail", "scores", "acceptances", "watches", "wager_bans", "links", "profiles"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE player_id=?`).bind(id))
-        .concat(env.DB.prepare("DELETE FROM penalties WHERE owner_id=?").bind(id), env.DB.prepare("DELETE FROM reactions WHERE ?1 IN (owner_id, player_id)").bind(id), env.DB.prepare("DELETE FROM bets WHERE ?1 IN (from_id, to_id, pick_id, rival_id, third_id)").bind(id), env.DB.prepare("DELETE FROM players WHERE id=?").bind(id)));
+        .concat(env.DB.prepare("DELETE FROM reactions WHERE ?1 IN (owner_id, player_id)").bind(id), env.DB.prepare("DELETE FROM bets WHERE ?1 IN (from_id, to_id, pick_id, rival_id, third_id)").bind(id), env.DB.prepare("DELETE FROM players WHERE id=?").bind(id)));
       await env.DB.prepare("UPDATE scores SET rev = rev + 1").run(); // their fires are gone too
-      await settlePenalties(env);
       return json({ ok: true });
     }
     throw new Problem(400, "Unknown action.");

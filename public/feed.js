@@ -1,4 +1,4 @@
-import { $, api, capsNeeded, copyOf, keepCopy, daysBetween, el, kindOptions, niceDate, shortName, workoutItem } from "./common.js";
+import { $, api, copyOf, keepCopy, daysBetween, el, kindOptions, niceDate, shortName, workoutItem } from "./common.js";
 
 let pages = 1, busy = false, preOpen = null, mine = new URLSearchParams(location.search).has("mine");
 function heading(date, today) {
@@ -43,19 +43,15 @@ function reactions(w, rules, me) {
       const on = (r.mine = !r.mine);
       taps++; draw();
       saving = saving.then(() => api("react", { method: "POST", body: { owner: w.owner, id: w.id, kind, on } }))
-        .then(() => { r.saved = on; if (kind !== "skull") load(); /* the points may have changed */ }, (e) => { r.mine = r.saved; draw(); alert(e.message); });
+        .then(() => { r.saved = on; if (kind === "fire") load(); /* the points may have changed */ }, (e) => { r.mine = r.saved; draw(); alert(e.message); });
     } }, emoji, r.n);
     return r;
   });
-  const cap = all.find((r) => r.kind === "cap"), need = capsNeeded(everyone.length, rules), dock = Math.round(rules.penalty.dock * 100) + "%";
   function draw() {
     for (const r of all) { r.button.setAttribute("aria-pressed", String(r.mine)); r.n.textContent = r.count() || ""; }
     const some = all.filter((r) => r.count());
     tally.replaceChildren(...some.map((r) => el("span", { "aria-label": `${r.label}, ${r.count()}` }, el("span", { "aria-hidden": "true" }, r.emoji), String(r.count()))));
-    // Your own cap doesn't count, so it isn't part of how many more it takes
-    const more = need - (cap.names.filter((n) => n !== w.name).length + (cap.mine && !w.mine));
-    const left = cap.count() && !w.voided && !w.docked && more > 0 && everyone.length > need ? `${more} more to dock it ${dock}` : "";
-    who.replaceChildren(...some.map((r) => el("span", {}, `${r.emoji} `, [...(r.mine ? ["You"] : []), ...r.names.map(nameTag)].flatMap((n, j) => (j ? [", ", n] : [n])), r === cap && left && ` · ${left}`)));
+    who.replaceChildren(...some.map((r) => el("span", {}, `${r.emoji} `, [...(r.mine ? ["You"] : []), ...r.names.map(nameTag)].flatMap((n, j) => (j ? [", ", n] : [n])))));
     tally.hidden = who.hidden = !some.length;
   }
   draw();
