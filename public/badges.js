@@ -76,4 +76,6 @@ export function badges(players, r, days = null) {
 
 const icon = (key) => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`; return t.content.firstChild; };
 /** One badge. With words, for the list inside an open row and the key. */
-export const badge = ({ key, n, text }, words = false) => el("span", { class: `badge b-${key}`, title: text, ...(words ? {} : { role: "img", "aria-label": text }) }, icon(key), !words && n ? el("b", {}, n) : null, words ? text : null);
+export const badge = ({ key, n, text }, words = false) => el("span", { class: `badge b-${key}`, title: text, ...(words ? {} : { role: "img", "aria-label": text }) },
+  ...(key === "streak" ? [el("b", {}, n), words ? text.slice(String(n).length + 1) : null] // just the number
+    : [icon(key), !words && n ? el("b", {}, n) : null, words ? text : null]));
