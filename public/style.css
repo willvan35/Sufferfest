@@ -268,9 +268,8 @@ dialog { color: var(--text); background: var(--raise); border: 0; border-radius:
 /* Badges beside names */
 .badges { display: flex; flex-wrap: wrap; gap: .1rem .55rem; } .badge { display: inline-flex; align-items: center; gap: .15rem; color: #8fc4ff; } .badge svg { width: 1.05rem; height: 1.05rem; fill: currentColor; flex: none; }
 .badges .badge { font-size: .85rem; line-height: 1; } .badge b { font-weight: 700; font-variant-numeric: tabular-nums; padding-right: .1rem; }
-.badge.b-streak { color: var(--hot); } .badge.b-loved { color: #ff7d95; } .badge.b-capped { color: #f0b354; } .badge.b-up { color: #8fd8ff; } .badge.b-crown, .badge.b-best, .badge.b-better { color: #dcefff; }
 .earned { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: 0 0 .7rem; } .earned .badge { gap: .4rem; }
-.earned .badge[title] { color: var(--text); } .earned .badge svg { color: #8fc4ff; } .earned .badge.b-loved svg { color: #ff7d95; } .earned .badge.b-capped svg { color: #f0b354; } .earned .b-streak svg { color: var(--hot); }
+.earned .badge { color: var(--text); } .earned .badge svg { color: #8fc4ff; }
 
 /* The Log and Profile pages: matching tiles that open */
 .card { background: var(--raise); border-radius: var(--r); margin: .7rem 0; } .card > summary, a.card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .95rem; padding: 1.05rem 1.15rem; text-decoration: none; list-style: none; } .card > summary strong, a.card strong { font-size: 1.08rem; letter-spacing: -.01em; } .card > summary .quiet, a.card .quiet { display: block; line-height: 1.4; margin-top: .1rem; } .card .bad { color: var(--bad); }
