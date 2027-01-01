@@ -489,6 +489,9 @@ test("people can change their name, goal and photo, and everyone who joined sees
   assert.equal((await call("/api/photo", { token, body: { photo: Buffer.concat([jpeg, Buffer.alloc(200 * 1024)]).toString("base64") } })).status, 400);
   assert.equal((await call("/api/profile", { body: { name: "Nobody" } })).status, 401);
   assert.equal((await call("/api/photo", { token, body: { photo: null } })).status, 200);
+  const long = "Run 50 miles and lift twice a week. ".repeat(100).trim();
+  assert.equal((await call("/api/profile", { token, body: { name: "Patty", goal: long } })).status, 200);
+  assert.equal((await row("Patty")).goal, long); // goals can be any length
   await call("/api/profile", { token, body: { name: "Patty", goal: "" } });
   assert.deepEqual([(await row("Patty")).photo, (await row("Patty")).goal], [null, null]);
   await call("/api/admin", { token: "admin", body: { action: "remove", id: p.id } });

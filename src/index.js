@@ -459,7 +459,7 @@ const routes = {
 
   "POST /api/profile": async (req, env) => {
     const player = await requirePlayer(req, env), b = await readJson(req);
-    const name = text(b.name, 24), goal = text(b.goal, 140) || null;
+    const name = text(b.name, 24), goal = text(b.goal) || null;
     if (!name) throw new Problem(400, "Enter the name you want on the leaderboard.");
     try {
       await env.DB.batch([
