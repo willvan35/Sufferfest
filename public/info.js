@@ -60,7 +60,7 @@ function posting(r) {
     ask("It came through with no heart rate", p("Check that RunGap is allowed to read heart rate in the Health app’s settings, then share it again. If your watch has the chart, add the workout manually from a screenshot.")),
     ask("It has the wrong activity type", p("Open it in the feed and pick the right one. Everyone can see that it was changed and what it was before.")),
     ask("I made a mistake in a manual workout", p("Open it in the feed and remove it. Then log it again.")),
-    ask("I don’t have an iPhone", p("Add workouts manually, or upload the .fit file. Garmin users will find an upload button on the Log page, under Set up sync, then Other ways to sync.")),
+    ask("I don’t have an iPhone", p("Add workouts manually, or upload the .fit file on the Log page, under Upload a workout.")),
     ask("I forgot to post for a few days", p(`That’s fine. You can add anything from the contest until ${closeTime(r)} Pacific on ${day(r.end)}. After that the site won’t take it.`)),
     ask("How do I log in on another device?", p("Open your personal link there, or paste it on the login screen. You can send it to yourself from your Profile page.")),
     ask("Can I put it on my home screen?", p("Yes. On an iPhone, open the site in Safari, tap Share, then Add to Home Screen. On Android, use Chrome’s menu. It gets its own icon and opens full screen. An iPhone may ask you to log in once more the first time, so copy your personal link from your ", link("/profile", "Profile"), " page before you start.")),

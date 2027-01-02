@@ -44,7 +44,7 @@ The terms live in `public/terms.js` and take their numbers from `src/rules.js`. 
 |---|---|---|
 | RunGap | Yes | iPhone, paid. Apple Watch and Garmin. `src/rungap.js` |
 | Manual | No | Marked everywhere. The page has a prompt that lets any AI app read a heart rate screenshot, and the screenshot has to be attached. `public/ai.js` |
-| .fit upload | No | Garmin |
+| .fit upload | No | Garmin Connect, Strava, or anything else that exports one |
 | Garmin script | If scheduled | Each person uses their own Garmin key on their own computer. `public/garmin_sync.py` |
 | Health Auto Export | Yes | Backup for Apple Watch |
 | Apple Shortcut | If the phone is unlocked | Free, experimental, Apple Watch. Each person builds their own. `src/shortcut.js`, by JR |

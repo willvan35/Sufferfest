@@ -684,3 +684,22 @@ test("the export has all five zones, for synced and manual workouts, and removin
   assert.equal(kept(), before - 1);
   Date.now = was;
 });
+test("an uploaded .fit is on its own day, counts once with the synced copy, and anything else is refused", async () => {
+  const was = Date.now; Date.now = () => Date.parse("2027-01-20T20:00:00Z");
+  const { token } = await call("/api/join", { body: { code: "code", name: "Filer", hr_max: 190, hr_rest: 50, accept: "1.6", watch: "apple" } });
+  const fit = makeFit({ start: at("2027-01-18T23:30:00-05:00"), seconds: 1800, bpm: 140, offset: -5 * 3600 });
+  const sent = await call("/api/ingest/file", { token, body: fit });
+  assert.deepEqual([sent.status, sent.date, sent.z2], [200, "2027-01-18", 30]);
+  const mine = async () => (await call("/api/me", { token })).workouts;
+  assert.deepEqual((await mine()).map((w) => [w.id, w.manual]), [[sent.id, false]]); // the page finds it by this id
+  const rungap = (await call("/api/me", { token })).rungap;
+  await send(rungap, makeFit({ start: at("2027-01-18T20:30:01-08:00"), seconds: 1799, bpm: 140 }));
+  assert.equal(await total("Filer"), 30);
+  const before = (await mine()).length;
+  for (const bad of ["Time,HR\n10:25,150 and more", "PK\u0003\u0004 a spreadsheet, not a workout"]) {
+    const r = await call("/api/ingest/file", { token, body: new TextEncoder().encode(bad) });
+    assert.equal(r.status, 400); assert.ok(r.error);
+  }
+  assert.equal((await mine()).length, before);
+  Date.now = was;
+});

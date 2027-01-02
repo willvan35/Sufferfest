@@ -548,7 +548,7 @@ const routes = {
     w.kind = kindOr(w.kind);
     await env.DB.batch([saveWorkout(env, player, w), touch(env, player.id)]);
     const z = scorePlayer(player, [w]).workouts[0];
-    return json({ type: KINDS[w.kind], date: w.local_date, z2: z.z2, z3: z.z3 });
+    return json({ id: w.ext_id, type: KINDS[w.kind], date: w.local_date, z2: z.z2, z3: z.z3 });
   },
 
   // Health Auto Export posts here (backup route)

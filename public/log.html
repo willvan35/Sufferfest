@@ -36,9 +36,6 @@
     </ol>
     <details class="ask"><summary>Other ways to sync</summary><div>
       <div data-watch="garmin">
-      <h3>Workout file</h3>
-      <p>In Garmin Connect on the web, open a workout, tap the gear, then Export Original.</p>
-      <label for="file" class="sr">Workout files (.fit or .zip)</label><input type="file" id="file" multiple><p class="msg" id="filemsg" role="status"></p>
       <h3>Garmin on a computer</h3>
       <ol class="steps"><li>In Garmin Connect on the web, create a Personal API Key in Settings. Keep it private.</li>
         <li>Download <a href="/garmin_sync.py" download>garmin_sync.py</a> and run <code>python3 garmin_sync.py --setup</code></li>
@@ -63,7 +60,12 @@
       </div>
     </div></details>
   </div></details>
-  <details class="card" id="upload"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Upload a workout</strong><span class="quiet" id="uploadsub">You’ll need a heart rate screenshot</span></span></summary><div>
+  <details class="card" id="upload"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Upload a workout</strong><span class="quiet" id="uploadsub">From a .fit file or a heart rate screenshot</span></span></summary><div>
+    <label for="file">Workout file <small>.fit, or a .zip with one inside</small></label><input type="file" id="file" multiple>
+    <p class="quiet" data-watch="garmin">In Garmin Connect on the web, open a workout, tap the gear, then Export Original.</p>
+    <p class="quiet" data-watch="apple">If the workout is in Strava, open it on Strava’s website, tap the three dots, then Export Original.</p>
+    <p class="msg" id="filemsg" role="status"></p>
+    <h3>No file? Use a screenshot</h3>
     <form id="manual">
     <label for="mkind">What did you do?</label><select id="mkind" required></select>
     <p id="control" class="quiet" hidden></p>

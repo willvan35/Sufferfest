@@ -147,7 +147,7 @@ function proofButton(id) {
 export function say(node, text, bad = false) { node.textContent = text; node.classList.toggle("bad", bad); }
 
 export const clock = (ts) => new Date(ts * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-export const SOURCE = { rungap: "RunGap", garmin: "Garmin", file: "Uploaded file", apple: "Health Auto Export", shortcut: "Shortcut", manual: "Manual" };
+export const SOURCE = { rungap: "RunGap", garmin: "Garmin", file: ".fit file upload", apple: "Health Auto Export", shortcut: "Shortcut", manual: "Manual" };
 
 /** How hard it was, as a bar, then the sum behind the points in whole minutes, so every line can be checked by hand. */
 function math(w, r) {

@@ -89,21 +89,21 @@ $("#manual").onsubmit = async (e) => {
       ai: !!fromAI, confidence: fromAI?.confidence, read: fromAI?.read, proof: await shrink(file),
     } });
     e.target.reset(); say($("#pastemsg"), ""); fromAI = null; typing = false;
-    await load(); await celebrate(id);
+    await load(); await celebrate(id, $("#manmsg"));
   } catch (err) { say($("#manmsg"), err.message, true); }
   $("#addbtn").disabled = false;
 };
 
 const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 /** What they just earned and where it puts them. */
-async function celebrate(id) {
+async function celebrate(id, box) {
   const w = data.workouts.find((x) => x.id === id), r = data.rules, points = `+${fmt(w?.points || 0)} points`;
   const go = (href, text) => el("a", { href }, text);
-  say($("#manmsg"), "");
-  if (!w || w.duplicate) return $("#manmsg").append("Already synced, so it only counts once.");
-  if (!w.counted) return $("#manmsg").append(w.date < r.start ? `${points}, just for practice. Scoring starts ${niceDate(r.start, { month: "long", day: "numeric" })}. ` : "Added, but the contest is over. ", go("/feed", "See it in the feed"));
+  say(box, "");
+  if (!w || w.duplicate) return box.append("Already synced, so it only counts once.");
+  if (!w.counted) return box.append(w.date < r.start ? `${points}, just for practice. Scoring starts ${niceDate(r.start, { month: "long", day: "numeric" })}. ` : "Added, but the contest is over. ", go("/feed", "See it in the feed"));
   const board = await api("board").catch(() => null), place = board && 1 + board.players.filter((p) => p.total > data.total).length;
-  $("#manmsg").append(`${points}${place ? `, you’re ${nth(place)}` : ""}. `, go("/", "See the leaderboard"));
+  box.append(`${points}${place ? `, you’re ${nth(place)}` : ""}. `, go("/", "See the leaderboard"));
 }
 
 // Sync
@@ -111,13 +111,20 @@ $("#copydetail").onclick = (e) => copy(`RunGap uploads for ${data.player.name}\n
 for (const b of document.querySelectorAll(".copy")) b.onclick = () => copy($("#" + b.dataset.from).value, b);
 $("#file").onchange = async (e) => {
   const done = [], failed = [];
+  let id;
   for (const f of [...e.target.files]) {
     say($("#filemsg"), `Reading ${f.name}`);
-    try { const r = await api("ingest/file", { method: "POST", auth, raw: f }); done.push(`${r.type} on ${niceDate(r.date)}: ${r.z3} min hard, ${r.z2} min moderate.`); }
+    try {
+      const r = await api("ingest/file", { method: "POST", auth, raw: f });
+      id = r.id; done.push(`${r.type} on ${niceDate(r.date)}: ${r.z3} min hard, ${r.z2} min moderate.`);
+    }
     catch (err) { failed.push(`${f.name}: ${err.message}`); }
   }
-  say($("#filemsg"), [...done, ...failed].join(" "), failed.length > 0);
-  e.target.value = ""; load();
+  e.target.value = "";
+  await load();
+  const box = $("#filemsg");
+  if (done.length === 1 && !failed.length) { await celebrate(id, box); box.prepend(done[0] + " "); }
+  else say(box, [...done, ...failed].join(" "), failed.length > 0);
 };
 $("#hae").href = "com.HealthExport://automation?" + Object.entries({
   url: location.origin + "/api/ingest/health", name: "SUFFERFEST 2027", datatype: "workouts", format: "json", exportversion: "v2",

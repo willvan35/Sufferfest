@@ -149,5 +149,5 @@ export async function openFit(bytes) {
     }
     at += 46 + nameLen + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
   }
-  throw new Error("There's no .fit file in that .zip.");
+  throw new Error("There's no .fit file in that.");
 }
